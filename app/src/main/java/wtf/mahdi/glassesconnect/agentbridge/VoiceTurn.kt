@@ -106,6 +106,8 @@ class VoiceTurn(
     private var segBytes = 0L
     /** True once a packet above [VOICE_RMS] was heard in the current segment. */
     private var segVoiced = false
+    /** Highest packet RMS seen in the current segment (calibration evidence for the close log). */
+    private var segMaxRms = 0.0
     /** Bytes across all segments of the turn so far. */
     private var totalBytes = 0L
     private var startedAt = 0L
@@ -220,6 +222,7 @@ class VoiceTurn(
         segOut = stream
         segBytes = 0
         segVoiced = false
+        segMaxRms = 0.0
         return true
     }
 
@@ -251,6 +254,7 @@ class VoiceTurn(
         segBytes += pcm.size
         totalBytes += pcm.size
         val level = rms(pcm)
+        if (level > segMaxRms) segMaxRms = level
         if (level >= VOICE_RMS) {
             segVoiced = true
             heard = true
@@ -290,7 +294,7 @@ class VoiceTurn(
         val voiced = segVoiced
         val atLimit = elapsedMs >= maxMs
         val chain = allowChain && cfg.voiceChain && voiced && !atLimit
-        log("Voice: segment $segIndex closed ($reason): ${segBytes / PCM_BYTES_PER_MS} ms, voiced=$voiced, total $elapsedMs/${maxMs} ms")
+        log("Voice: segment $segIndex closed ($reason): ${segBytes / PCM_BYTES_PER_MS} ms, voiced=$voiced, rmsMax=${segMaxRms.toInt()}, total $elapsedMs/${maxMs} ms")
         if (chain) {
             sendToGlasses(GlassesCommands.aivsWake())
             lastChainWakeAt = System.currentTimeMillis()
@@ -318,6 +322,17 @@ class VoiceTurn(
         watchdog = null
         closeSegment()
         sendToGlasses(GlassesCommands.aivsStopCapture())
+        if (!heard) {
+            // True silence (mic woke but nobody spoke): drop the turn instead of POSTing noise.
+            log("Voice: silent turn (no speech) — dropped")
+            segments.forEach { runCatching { it.delete() } }
+            segments.clear()
+            totalBytes = 0
+            segBytes = 0
+            lastFinalizeAt = System.currentTimeMillis()
+            returnToIdle()
+            return
+        }
         val parts = segments.toList()
         segments.clear()
         val dataBytes = totalBytes
@@ -500,8 +515,12 @@ class VoiceTurn(
         const val WAV_HEADER = 44
         /** 16 kHz mono s16le = 32000 B/s = 32 B per ms. */
         const val PCM_BYTES_PER_MS = 32L
-        /** PCM RMS above this counts as voiced audio. */
-        const val VOICE_RMS = 400.0
+        /**
+         * PCM RMS above this counts as voiced audio. Calibrated against the real AIVS mic path
+         * (2026-12-27, decoded 16 kHz mono): silence floor 1-10, speech 30-358 (bulk 50-200);
+         * 20 keeps roughly 3x margin on both sides.
+         */
+        const val VOICE_RMS = 20.0
         /** Grace before the first voiced frame, so a slow start does not end the turn. */
         const val WAKE_GRACE_MS = 5_000L
         const val TICK_MS = 100L
