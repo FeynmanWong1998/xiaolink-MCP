@@ -1,0 +1,20 @@
+<resources>
+    <string name="set_title">眼镜设置</string>
+    <string name="set_read_from_glasses">从眼镜读取</string>
+    <string name="set_section_device">设备</string>
+    <string name="set_bluetooth_mac">蓝牙 MAC</string>
+    <string name="set_no_glasses_selected">未选择眼镜</string>
+    <string name="set_connect_to_change">连接眼镜后才能更改设置。</string>
+    <string name="set_reading_settings">正在读取设置…</string>
+    <string name="set_raw_value">原始值</string>
+    <string name="set_not_set">未设置</string>
+    <string name="set_not_reported">这些眼镜未上报：%1$s</string>
+    <string name="set_raw_value_hint">原始协议值（%1$d..%2$d）。含义尚未确认，官方应用不会写入它。</string>
+    <string name="set_value">值</string>
+    <string name="set_write_to_glasses">写入眼镜</string>
+    <string name="set_language">语言</string>
+    <string name="set_language_system">跟随系统</string>
+    <string name="set_language_english">English</string>
+    <string name="set_language_chinese">简体中文</string>
+    <string name="set_language_requires_android13">需要 Android 13 及以上</string>
+</resources>

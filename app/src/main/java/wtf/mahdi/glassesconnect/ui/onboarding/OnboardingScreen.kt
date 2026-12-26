@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -108,7 +109,7 @@ fun OnboardingScreen(first: Boolean) {
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        AppBar(if (first) "" else "Connection", onBack = when {
+        AppBar(if (first) "" else stringResource(R.string.onboard_connection), onBack = when {
             step == 2 -> ({ step = 1 })
             !first -> nav::back
             else -> null
@@ -121,9 +122,9 @@ fun OnboardingScreen(first: Boolean) {
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, bottom = 16.dp, top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            if (step == 2) XButton("Connect", finish, Modifier.fillMaxWidth(), big = true,
+            if (step == 2) XButton(stringResource(R.string.onboard_connect), finish, Modifier.fillMaxWidth(), big = true,
                 enabled = ui.address.isNotBlank() && ui.token.isNotBlank() && !ui.bind.running)
-            if (step == 1 && !first && ui.token.isNotBlank()) XLink("Keep the saved key", { step = 2 })
+            if (step == 1 && !first && ui.token.isNotBlank()) XLink(stringResource(R.string.onboard_keep_saved_key), { step = 2 })
         }
     }
 }
@@ -153,37 +154,37 @@ private fun SignInStep(ui: UiState, vm: OnboardingViewModel, manual: Boolean, on
     var code by remember { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf(true) }
 
-    Headline("Sign in to Xiaomi", "XiaoLink needs your glasses' key from Xiaomi cloud. Your password goes only to Xiaomi.")
-    XTextField(user, { user = it }, "E-mail, phone or Xiaomi ID")
-    XTextField(password, { password = it }, if (cloud.signedIn) "Password (empty = saved session)" else "Password", password = true)
+    Headline(stringResource(R.string.onboard_sign_in_title), stringResource(R.string.onboard_sign_in_body))
+    XTextField(user, { user = it }, stringResource(R.string.onboard_field_identifier))
+    XTextField(password, { password = it }, stringResource(if (cloud.signedIn) R.string.onboard_password_saved else R.string.onboard_password), password = true)
     cloud.needsCode?.let { need ->
         XCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Xiaomi asks for a verification code", style = MaterialTheme.typography.titleSmall)
-                if (need.email && need.sms) Segmented(listOf("E-mail", "SMS"), if (email) 0 else 1, { email = it == 0 })
+                Text(stringResource(R.string.onboard_code_prompt), style = MaterialTheme.typography.titleSmall)
+                if (need.email && need.sms) Segmented(listOf(stringResource(R.string.onboard_email), stringResource(R.string.onboard_sms)), if (email) 0 else 1, { email = it == 0 })
                 val useEmail = if (need.email && need.sms) email else need.email
-                XButton(if (cloud.codeSent) "Send again" else "Send code by ${if (useEmail) "e-mail" else "SMS"}", { vm.sendCode(useEmail) },
+                XButton(if (cloud.codeSent) stringResource(R.string.onboard_send_again) else stringResource(R.string.onboard_send_code_by, stringResource(if (useEmail) R.string.onboard_email_lower else R.string.onboard_sms)), { vm.sendCode(useEmail) },
                     tone = Tone.Ghost, enabled = !cloud.busy)
                 if (cloud.codeSent) {
-                    XTextField(code, { code = it }, "Code", mono = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
-                    XButton("Verify", { vm.verify(useEmail, code); code = "" }, Modifier.fillMaxWidth(), enabled = !cloud.busy && code.isNotBlank())
+                    XTextField(code, { code = it }, stringResource(R.string.onboard_code), mono = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+                    XButton(stringResource(R.string.onboard_verify), { vm.verify(useEmail, code); code = "" }, Modifier.fillMaxWidth(), enabled = !cloud.busy && code.isNotBlank())
                 }
             }
         }
     }
     if (cloud.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
     if (cloud.status.isNotEmpty()) Text(cloud.status, style = MaterialTheme.typography.bodySmall, color = c.muted)
-    if (cloud.needsCode == null) XButton(if (cloud.signedIn) "Fetch key again" else "Sign in", { vm.login(user, password); password = "" },
+    if (cloud.needsCode == null) XButton(if (cloud.signedIn) stringResource(R.string.onboard_fetch_key_again) else stringResource(R.string.onboard_sign_in), { vm.login(user, password); password = "" },
         Modifier.fillMaxWidth(), big = true, enabled = !cloud.busy && user.isNotBlank())
     Row(verticalAlignment = Alignment.CenterVertically) {
-        XLink(if (manual) "Hide manual key" else "I already have a key", onManual)
-        if (cloud.signedIn) { Spacer(Modifier.weight(1f)); XLink("Sign out", vm::logout) }
+        XLink(if (manual) stringResource(R.string.onboard_hide_manual_key) else stringResource(R.string.onboard_have_key), onManual)
+        if (cloud.signedIn) { Spacer(Modifier.weight(1f)); XLink(stringResource(R.string.onboard_sign_out), vm::logout) }
     }
     if (manual) {
-        Text("Paste the hex encrypt_key (tools/fetch_key.py) and the glasses Bluetooth address.", style = MaterialTheme.typography.bodySmall, color = c.muted)
-        XTextField(ui.token, vm::setToken, "encrypt_key (hex)", mono = true)
-        XTextField(ui.address, vm::setAddress, "Glasses MAC", mono = true, placeholder = "AA:BB:CC:DD:EE:FF")
-        XButton("Next", onNext, Modifier.fillMaxWidth(), enabled = ui.token.isNotBlank())
+        Text(stringResource(R.string.onboard_manual_hint), style = MaterialTheme.typography.bodySmall, color = c.muted)
+        XTextField(ui.token, vm::setToken, stringResource(R.string.onboard_field_encrypt_key), mono = true)
+        XTextField(ui.address, vm::setAddress, stringResource(R.string.onboard_field_mac), mono = true, placeholder = "AA:BB:CC:DD:EE:FF")
+        XButton(stringResource(R.string.onboard_next), onNext, Modifier.fillMaxWidth(), enabled = ui.token.isNotBlank())
     }
 }
 
@@ -193,9 +194,9 @@ private fun DeviceStep(ui: UiState, vm: OnboardingViewModel) {
     val context = LocalContext.current
     var bindOpen by rememberSaveable { mutableStateOf(false) }
 
-    Headline("Choose your glasses",
-        if (ui.cloud.devices.isNotEmpty()) "Found ${ui.cloud.devices.size} on your Xiaomi account. Pair them in Android Bluetooth settings first."
-        else "Pick the paired glasses. Pair them in Android Bluetooth settings first.")
+    Headline(stringResource(R.string.onboard_choose_title),
+        if (ui.cloud.devices.isNotEmpty()) stringResource(R.string.onboard_found_devices, ui.cloud.devices.size)
+        else stringResource(R.string.onboard_pick_paired))
 
     ui.cloud.devices.forEach { d ->
         DeviceCard(d.name.ifEmpty { d.model }, "${d.model} · ${d.mac}", selected = d.mac.equals(ui.address, true),
@@ -204,7 +205,7 @@ private fun DeviceStep(ui: UiState, vm: OnboardingViewModel) {
     val cloudMacs = ui.cloud.devices.map { it.mac.uppercase() }.toSet()
     val others = ui.paired.filter { it.address.uppercase() !in cloudMacs }
     if (others.isNotEmpty()) {
-        Text("Paired with this phone", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.onboard_paired_phone), style = MaterialTheme.typography.titleSmall)
         ListGroup {
             others.forEach { d ->
                 row {
@@ -215,11 +216,11 @@ private fun DeviceStep(ui: UiState, vm: OnboardingViewModel) {
             }
         }
     }
-    XLink("Open Bluetooth settings", { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) })
+    XLink(stringResource(R.string.onboard_open_bt), { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) })
 
     PermissionsGroup(ui, vm)
 
-    if (bindOpen) BindCard(ui, vm) else XLink("Pair new (reset) glasses instead", { bindOpen = true }, enabled = ui.cloud.signedIn)
+    if (bindOpen) BindCard(ui, vm) else XLink(stringResource(R.string.onboard_pair_new_reset), { bindOpen = true }, enabled = ui.cloud.signedIn)
 }
 
 @Composable
@@ -236,7 +237,7 @@ private fun DeviceCard(title: String, subtitle: String, selected: Boolean, enabl
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted, fontFamily = FontFamily.Monospace)
-            if (!enabled) Text("No key on the account", style = MaterialTheme.typography.bodySmall, color = c.rec)
+            if (!enabled) Text(stringResource(R.string.onboard_no_key), style = MaterialTheme.typography.bodySmall, color = c.rec)
         }
         if (selected) XIcon(R.drawable.ic_check_circle_fill, tint = c.accent)
     }
@@ -255,18 +256,18 @@ private fun PermissionsGroup(ui: UiState, vm: OnboardingViewModel) {
     val associated = remember(tick, ui.address) { CompanionLink.isAssociated(context, ui.address) }
     val batteryOk = remember(tick) { CompanionLink.ignoresBatteryOptimizations(context) }
 
-    Text("Stay connected", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.onboard_stay_connected), style = MaterialTheme.typography.titleSmall)
     ListGroup {
         row {
-            PermissionRow("Nearby devices", "Bluetooth, Wi-Fi Direct and notifications", R.drawable.ic_bluetooth, missing.isEmpty()) { runtime.launch(missing) }
+            PermissionRow(stringResource(R.string.onboard_perm_nearby), stringResource(R.string.onboard_perm_nearby_sub), R.drawable.ic_bluetooth, missing.isEmpty()) { runtime.launch(missing) }
         }
         if (CompanionLink.supported) row {
-            PermissionRow("Companion device", "Android wakes the app when the glasses are near", R.drawable.ic_devices, associated, enabled = ui.address.isNotBlank()) {
+            PermissionRow(stringResource(R.string.onboard_perm_companion), stringResource(R.string.onboard_perm_companion_sub), R.drawable.ic_devices, associated, enabled = ui.address.isNotBlank()) {
                 CompanionLink.associate(context, ui.address, log = vm::log, onPending = { dialog.launch(IntentSenderRequest.Builder(it).build()) })
             }
         }
         row {
-            PermissionRow("No battery limits", "Keeps the session and the AI working with the screen off", R.drawable.ic_battery_saver, batteryOk) {
+            PermissionRow(stringResource(R.string.onboard_perm_battery), stringResource(R.string.onboard_perm_battery_sub), R.drawable.ic_battery_saver, batteryOk) {
                 context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
             }
         }
@@ -279,8 +280,8 @@ private fun PermissionRow(title: String, subtitle: String, icon: Int, granted: B
     ListRow(title, subtitle, icon, trailing = {
         if (granted) Row(verticalAlignment = Alignment.CenterVertically) {
             XIcon(R.drawable.ic_check, tint = c.ok, size = 18.dp)
-            Text("Done", style = MaterialTheme.typography.labelLarge, color = c.ok)
-        } else XButton("Allow", onAllow, tone = Tone.Ghost, enabled = enabled)
+            Text(stringResource(R.string.onboard_done), style = MaterialTheme.typography.labelLarge, color = c.ok)
+        } else XButton(stringResource(R.string.onboard_allow), onAllow, tone = Tone.Ghost, enabled = enabled)
     })
 }
 
@@ -289,15 +290,15 @@ private fun BindCard(ui: UiState, vm: OnboardingViewModel) {
     val c = Xiao.colors
     XCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Pair new glasses", style = MaterialTheme.typography.titleSmall)
-            Text("Binds reset glasses to your Xiaomi account, then fetches the new key and connects. Select the paired glasses above first.",
+            Text(stringResource(R.string.onboard_pair_new), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.onboard_pair_new_body),
                 style = MaterialTheme.typography.bodySmall, color = c.muted)
-            ui.bind.oob?.let { Text("Pairing code: $it", style = MaterialTheme.typography.titleLarge, color = c.accent) }
+            ui.bind.oob?.let { Text(stringResource(R.string.onboard_pairing_code, it), style = MaterialTheme.typography.titleLarge, color = c.accent) }
             if (ui.bind.running) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
             if (ui.bind.status.isNotEmpty()) Text(ui.bind.status, style = MaterialTheme.typography.bodySmall, color = c.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                XButton("Bind", vm::bind, enabled = !ui.bind.running && ui.cloud.signedIn && ui.address.isNotBlank())
-                if (ui.bind.running) XButton("Cancel", vm::cancelBind, tone = Tone.Ghost)
+                XButton(stringResource(R.string.onboard_bind), vm::bind, enabled = !ui.bind.running && ui.cloud.signedIn && ui.address.isNotBlank())
+                if (ui.bind.running) XButton(stringResource(R.string.onboard_cancel), vm::cancelBind, tone = Tone.Ghost)
             }
         }
     }

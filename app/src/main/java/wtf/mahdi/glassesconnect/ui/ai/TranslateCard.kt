@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import wtf.mahdi.glassesconnect.R
@@ -47,13 +48,13 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
     val st = ui.state
     var pick by rememberSaveable { mutableStateOf(false) }
     val (title, hint) = when (st.phase) {
-        TranslateState.Phase.Starting -> "Starting" to "Opening the glasses microphone and Gemini"
-        TranslateState.Phase.Running -> "Translating" to "Speech near the glasses is spoken in ${st.target} on the glasses speakers"
-        TranslateState.Phase.Reconnecting -> "Reconnecting" to "Gemini connection dropped; reconnecting"
-        TranslateState.Phase.Idle -> "Live translation" to when {
-            !ui.hasKey -> "Add your Gemini API key in settings first."
-            !ui.connected -> "Connect the glasses to start."
-            else -> "Hear what people around you say, translated into ${ui.target}."
+        TranslateState.Phase.Starting -> stringResource(R.string.translate_starting) to stringResource(R.string.translate_starting_hint)
+        TranslateState.Phase.Running -> stringResource(R.string.translate_translating) to stringResource(R.string.translate_running_hint, st.target)
+        TranslateState.Phase.Reconnecting -> stringResource(R.string.translate_reconnecting) to stringResource(R.string.translate_reconnecting_hint)
+        TranslateState.Phase.Idle -> stringResource(R.string.translate_idle_title) to when {
+            !ui.hasKey -> stringResource(R.string.translate_no_key_hint)
+            !ui.connected -> stringResource(R.string.translate_not_connected_hint)
+            else -> stringResource(R.string.translate_idle_hint, ui.target)
         }
     }
     XCard(Modifier.fillMaxWidth()) {
@@ -63,10 +64,10 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            if (st.active) XButton("Stop", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
-            else XButton("Start", onStart, enabled = ui.connected && ui.hasKey)
+            if (st.active) XButton(stringResource(R.string.translate_stop), onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
+            else XButton(stringResource(R.string.translate_start), onStart, enabled = ui.connected && ui.hasKey)
         }
-        ListRow("Translate to", value = ui.target, enabled = !st.active, onClick = { pick = true })
+        ListRow(stringResource(R.string.translate_to), value = ui.target, enabled = !st.active, onClick = { pick = true })
         st.error?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = c.rec) }
         val lines = (st.lines + listOfNotNull(st.current)).takeLast(8)
         if (lines.isNotEmpty()) Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -82,7 +83,7 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
 }
 
 @Composable
-private fun LanguageSheet(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) = XSheet(onDismiss, "Translate to") {
+private fun LanguageSheet(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) = XSheet(onDismiss, stringResource(R.string.translate_to)) {
     val c = Xiao.colors
     val options = if (selected in LANGUAGES || selected.isBlank()) LANGUAGES else listOf(selected) + LANGUAGES
     LazyColumn(Modifier.heightIn(max = 480.dp)) {

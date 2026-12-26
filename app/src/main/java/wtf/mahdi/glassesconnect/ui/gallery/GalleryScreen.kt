@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -78,21 +79,21 @@ fun GalleryScreen() {
     val c = Xiao.colors
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Gallery") { IconBtn(R.drawable.ic_sync, "Sync", vm::sync, enabled = st.ready && !st.syncing) }
+        AppBar(stringResource(R.string.gallery_title)) { IconBtn(R.drawable.ic_sync, stringResource(R.string.gallery_sync), vm::sync, enabled = st.ready && !st.syncing) }
         LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Segmented(listOf("Photos & videos", "Recordings"), section, { section = it })
-                    if (section == 0) ChipRow(listOf("All", "Photos", "Videos"), filter) { filter = it }
+                    Segmented(listOf(stringResource(R.string.gallery_photos_and_videos), stringResource(R.string.gallery_recordings)), section, { section = it })
+                    if (section == 0) ChipRow(listOf(stringResource(R.string.gallery_all), stringResource(R.string.gallery_photos), stringResource(R.string.gallery_videos)), filter) { filter = it }
                     when {
                         st.syncing -> Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(st.syncStatus.ifEmpty { "Starting sync…" }, style = MaterialTheme.typography.bodyMedium)
+                            Text(st.syncStatus.ifEmpty { stringResource(R.string.gallery_starting_sync) }, style = MaterialTheme.typography.bodyMedium)
                             LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
                         }
                         st.pending > 0 -> Row(
@@ -101,15 +102,15 @@ fun GalleryScreen() {
                         ) {
                             XIcon(R.drawable.ic_cloud_download, tint = c.accent)
                             Column(Modifier.weight(1f)) {
-                                Text("${st.pending} new on your glasses", style = MaterialTheme.typography.titleSmall)
-                                Text("Downloads over Wi-Fi Direct to this phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                Text(stringResource(R.string.gallery_new_on_glasses, st.pending), style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.gallery_wifi_direct), style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
-                            XButton("Sync", vm::sync, enabled = st.ready)
+                            XButton(stringResource(R.string.gallery_sync), vm::sync, enabled = st.ready)
                         }
                     }
                     if (needsMediaPermission && nothingOnPhone) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Synced earlier but not shown?", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                        XLink("Allow media access", { mediaPermission.launch(Permissions.media) })
+                        Text(stringResource(R.string.gallery_permission_title), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        XLink(stringResource(R.string.gallery_allow_media), { mediaPermission.launch(Permissions.media) })
                     }
                 }
             }
@@ -125,7 +126,7 @@ fun GalleryScreen() {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "h:$day") {
                         Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp)) {
                             Text(day, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Text("${items.size} items", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text(stringResource(R.string.gallery_items_count, items.size), style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
                     }
                     items(items, key = { it.key }) { item -> MediaThumb(item, { nav.go(Route.Viewer(item.key)) }) }
@@ -143,8 +144,8 @@ private fun EmptyGallery() {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.surface2), contentAlignment = Alignment.Center) {
             XIcon(R.drawable.ic_photo_library, tint = c.muted, size = 30.dp)
         }
-        Text("No photos yet", style = MaterialTheme.typography.titleMedium)
-        Text("Take a photo with the glasses, then tap Sync to copy it to this phone.", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.gallery_empty_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.gallery_empty_body), style = MaterialTheme.typography.bodyMedium,
             color = c.muted, textAlign = TextAlign.Center)
     }
 }

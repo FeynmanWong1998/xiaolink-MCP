@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device screen: header, hero, connect card, actions, quick settings -->
+    <string name="device_glasses_settings">Glasses settings</string>
+    <string name="device_recent">Recent</string>
+    <string name="device_see_all">See all</string>
+    <string name="device_glasses_name">Xiaomi AI Glasses</string>
+    <string name="device_connected">Connected</string>
+    <string name="device_connecting">Connecting…</string>
+    <string name="device_recording">Recording %1$s</string>
+    <string name="device_audio">Audio %1$s</string>
+    <string name="device_camera_busy">Camera busy</string>
+    <string name="device_camera_ready">Camera ready</string>
+    <string name="device_set_up_glasses">Set up your glasses</string>
+    <string name="device_not_connected">Not connected</string>
+    <string name="device_sign_in_hint">Sign in to Xiaomi to get the glasses key</string>
+    <string name="device_set_up">Set up</string>
+    <string name="device_connect">Connect</string>
+    <string name="device_photo">Photo</string>
+    <string name="device_video">Video</string>
+    <string name="device_stop">Stop</string>
+    <string name="device_syncing">Syncing</string>
+    <string name="device_sync">Sync</string>
+    <string name="device_starting_sync">Starting sync…</string>
+    <string name="device_quick_settings">Quick settings</string>
+    <string name="device_all">All</string>
+    <string name="device_video_length">Video length</string>
+    <string name="device_button">Button</string>
+    <string name="device_voice_wake_up">Voice wake-up</string>
+</resources>

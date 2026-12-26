@@ -1,0 +1,5 @@
+<resources>
+    <string name="aiphoto_close">关闭</string>
+    <string name="aiphoto_photo_deleted">照片已删除</string>
+    <string name="aiphoto_save_to_gallery">保存到手机相册</string>
+</resources>

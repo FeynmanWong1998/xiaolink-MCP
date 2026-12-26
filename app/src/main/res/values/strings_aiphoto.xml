@@ -1,0 +1,5 @@
+<resources>
+    <string name="aiphoto_close">Close</string>
+    <string name="aiphoto_photo_deleted">Photo deleted</string>
+    <string name="aiphoto_save_to_gallery">Save to phone gallery</string>
+</resources>

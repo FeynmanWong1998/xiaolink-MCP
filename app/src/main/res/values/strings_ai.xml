@@ -1,0 +1,29 @@
+<resources>
+    <string name="ai_gemini_settings">Gemini settings</string>
+    <string name="ai_history_empty">Conversations show up here: what you asked, what Gemini answered and the photos it looked at.</string>
+    <string name="ai_not_set_up">Not set up</string>
+    <string name="ai_not_set_up_hint">Add your Gemini API key to use Gemini on the glasses.</string>
+    <string name="ai_phase_listening">Listening</string>
+    <string name="ai_phase_listening_hint">The glasses microphone is streaming to Gemini</string>
+    <string name="ai_phase_thinking">Thinking</string>
+    <string name="ai_phase_thinking_hint">Waiting for Gemini; it may take a photo with the glasses</string>
+    <string name="ai_phase_speaking">Speaking</string>
+    <string name="ai_phase_speaking_hint">The answer plays on the glasses speakers</string>
+    <string name="ai_phase_ready">Ready</string>
+    <string name="ai_phase_ready_hint">Touch the temple or say the wake word to ask.</string>
+    <string name="ai_set_up">Set up</string>
+    <string name="ai_stop">Stop</string>
+    <string name="ai_open">Open</string>
+    <string name="ai_video_starting">Starting video chat</string>
+    <string name="ai_video_starting_hint">Connecting to glasses camera and Gemini</string>
+    <string name="ai_video_waiting">Waiting for video</string>
+    <string name="ai_video_waiting_hint">Receiver listening on :1935</string>
+    <string name="ai_video_live">Live video chat</string>
+    <string name="ai_video_live_hint">Streaming 1 FPS to Gemini · %1$d frames</string>
+    <string name="ai_video_reconnecting">Reconnecting</string>
+    <string name="ai_video_reconnecting_hint">Gemini connection dropped; reconnecting</string>
+    <string name="ai_video_idle_hint">Hands-free live camera + voice conversation with Gemini.</string>
+    <string name="ai_not_transcribed">(not transcribed)</string>
+    <string name="ai_photo_desc">Photo Gemini looked at</string>
+    <string name="ai_photo_saved">Photo saved · open Gallery</string>
+</resources>

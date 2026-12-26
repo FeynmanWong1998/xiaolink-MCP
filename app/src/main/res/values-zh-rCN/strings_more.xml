@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 更多页 -->
+    <string name="more_title">更多</string>
+    <string name="more_section_glasses">眼镜</string>
+    <string name="more_glasses_settings">眼镜设置</string>
+    <string name="more_glasses_settings_sub">相机、AI、音频、灯光</string>
+    <string name="more_live_stream">直播</string>
+    <string name="more_live_stream_sub">RTMP 推流、手机预览、Wi-Fi</string>
+    <string name="more_section_app">应用</string>
+    <string name="more_connection">连接</string>
+    <string name="more_xiaomi_account">小米账号 %1$s</string>
+    <string name="more_key_saved">密钥已保存</string>
+    <string name="more_not_set_up">未设置</string>
+    <string name="more_disconnect">断开连接</string>
+    <string name="more_connect">连接</string>
+    <string name="more_crop_on_sync">同步时裁剪</string>
+    <string name="more_crop_on_sync_sub">为新照片和视频保存裁剪副本</string>
+    <string name="more_off">关闭</string>
+    <string name="more_gemini_sub">密钥、模型、语音、指令</string>
+    <string name="more_gemini_no_key">未设置 API 密钥</string>
+    <string name="more_agent_bridge_sub">MCP 服务器、端口、令牌、释放</string>
+    <string name="more_section_developer">开发者</string>
+    <string name="more_log">日志</string>
+    <string name="more_log_sub">%1$d 行 · 复制或清除</string>
+    <string name="more_commands">命令</string>
+    <string name="more_commands_sub">原始协议命令</string>
+    <string name="more_roadmap">路线图</string>
+    <string name="more_roadmap_sub">已完成、未验证和待办事项</string>
+    <string name="more_version">XiaoLink %1$s · GPL-3.0</string>
+    <!-- 同步时裁剪面板 -->
+    <string name="more_save">保存</string>
+    <string name="more_crop_on_sync_note">眼镜相机没有变焦设置。每次同步后在手机上裁剪，并保留原图。</string>
+    <string name="more_crop_toggle">裁剪新的同步内容</string>
+</resources>

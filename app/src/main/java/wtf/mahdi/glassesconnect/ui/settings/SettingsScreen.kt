@@ -1,5 +1,6 @@
 package wtf.mahdi.glassesconnect.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import wtf.mahdi.glassesconnect.ui.components.LocalSnack
 import wtf.mahdi.glassesconnect.ui.components.XIcon
@@ -77,29 +80,49 @@ fun SettingsScreen() {
     val c = Xiao.colors
     val clipboard = LocalClipboardManager.current
     val snack = LocalSnack.current
+    val context = LocalContext.current
+    val languageRequires13 = stringResource(R.string.set_language_requires_android13)
+    var languageOpen by remember { mutableStateOf(false) }
     var edit by remember { mutableStateOf<Edit?>(null) }
     LaunchedEffect(ui.ready) { vm.loadOnce() }
+    val languageChoice = runCatching {
+        val tags = if (Build.VERSION.SDK_INT >= 33) context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
+        when {
+            tags.startsWith("zh") -> 2
+            tags.startsWith("en") -> 1
+            else -> 0
+        }
+    }.getOrDefault(0)
     val setting = ui.setting
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Glasses settings", onBack = nav::back) { IconBtn(R.drawable.ic_refresh, "Read from glasses", vm::read, enabled = ui.ready) }
+        AppBar(stringResource(R.string.set_title), onBack = nav::back) { IconBtn(R.drawable.ic_refresh, stringResource(R.string.set_read_from_glasses), vm::read, enabled = ui.ready) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Device")
+            SectionLabel(stringResource(R.string.set_section_device))
             ListGroup {
                 row {
                     // Bluetooth MAC of the paired glasses (also the bind "mac"/"randomMac"); tap to copy for reuse.
-                    ListRow("Bluetooth MAC", ui.address.ifEmpty { "No glasses selected" }, R.drawable.ic_bluetooth, monoSubtitle = true,
+                    ListRow(stringResource(R.string.set_bluetooth_mac), ui.address.ifEmpty { stringResource(R.string.set_no_glasses_selected) }, R.drawable.ic_bluetooth, monoSubtitle = true,
                         enabled = ui.address.isNotEmpty(), onClick = {
                             clipboard.setText(AnnotatedString(ui.address)); snack("MAC address copied")
                         }, trailing = { if (ui.address.isNotEmpty()) XIcon(R.drawable.ic_content_copy, tint = c.muted, size = 20.dp) })
                 }
             }
+            ListGroup {
+                row {
+                    ListRow(stringResource(R.string.set_language), value = when (languageChoice) {
+                        1 -> stringResource(R.string.set_language_english)
+                        2 -> stringResource(R.string.set_language_chinese)
+                        else -> stringResource(R.string.set_language_system)
+                    }, onClick = { languageOpen = true })
+                }
+            }
             if (!ui.ready) XCard(Modifier.fillMaxWidth()) {
-                Text("Connect the glasses to change settings.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                Text(stringResource(R.string.set_connect_to_change), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
             }
             if (setting == null) {
-                if (ui.ready) Text("Reading settings…", Modifier.padding(8.dp), color = c.muted)
+                if (ui.ready) Text(stringResource(R.string.set_reading_settings), Modifier.padding(8.dp), color = c.muted)
                 return@Column
             }
             val decoded = remember(setting) { runCatching { Proto.decode(setting) }.getOrNull() }
@@ -116,16 +139,33 @@ fun SettingsScreen() {
                                 item.kind == GlassesSettings.Bool -> SwitchRow(title, note, v == 1L, enabled = ui.ready) { vm.writeSetting(g, item, if (it) 1 else 0) }
                                 item.kind.isOnOff() && v != 0L -> SwitchRow(title, note, v == 1L, enabled = ui.ready) { vm.writeSetting(g, item, if (it) 1 else 2) }
                                 item.kind is GlassesSettings.Choice -> ListRow(title, SettingsFormat.value(item, v), enabled = ui.ready, onClick = { edit = Edit.Pick(g, item) })
-                                else -> ListRow(title, note ?: "Raw value", value = v?.toString() ?: "Not set", enabled = ui.ready, onClick = { edit = Edit.Num(g, item) })
+                                else -> ListRow(title, note ?: stringResource(R.string.set_raw_value), value = v?.toString() ?: stringResource(R.string.set_not_set), enabled = ui.ready, onClick = { edit = Edit.Num(g, item) })
                             }
                         }
                     }
                 }
             }
-            if (missing.isNotEmpty()) Text("Not reported by these glasses: " + missing.joinToString { SettingsFormat.title(it) },
+            if (missing.isNotEmpty()) Text(stringResource(R.string.set_not_reported, missing.joinToString { SettingsFormat.title(it) }),
                 Modifier.padding(horizontal = 6.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
     }
+
+    if (languageOpen) LanguageSheet(languageChoice, onPick = { picked ->
+        languageOpen = false
+        val choice = picked.toInt()
+        if (Build.VERSION.SDK_INT < 33) {
+            if (choice != 0) snack(languageRequires13)
+        } else {
+            runCatching {
+                val lm = context.getSystemService(android.app.LocaleManager::class.java) ?: return@runCatching
+                lm.applicationLocales = when (choice) {
+                    1 -> android.os.LocaleList.forLanguageTags("en")
+                    2 -> android.os.LocaleList.forLanguageTags("zh-CN")
+                    else -> android.os.LocaleList.getEmptyLocaleList()
+                }
+            }
+        }
+    }, onDismiss = { languageOpen = false })
 
     val s = setting ?: return
     when (val e = edit) {
@@ -145,9 +185,22 @@ private fun NumberSheet(e: Edit, current: Long?, onSave: (Long) -> Unit, onDismi
     var text by remember { mutableStateOf(current?.toString().orEmpty()) }
     val value = text.toLongOrNull()?.takeIf { it in kind.min..kind.max }
     XSheet(onDismiss, splitNote(e.item.label).first) {
-        Text("Raw protocol value (${kind.min}..${kind.max}). The meaning is not confirmed; the official app does not write it.",
+        Text(stringResource(R.string.set_raw_value_hint, kind.min, kind.max),
             style = MaterialTheme.typography.bodySmall, color = Xiao.colors.warn)
-        XTextField(text, { text = it }, "Value", mono = true, keyboardType = KeyboardType.Number)
-        XButton("Write to glasses", { value?.let(onSave) }, Modifier.fillMaxWidth(), enabled = value != null && value != current, big = true)
+        XTextField(text, { text = it }, stringResource(R.string.set_value), mono = true, keyboardType = KeyboardType.Number)
+        XButton(stringResource(R.string.set_write_to_glasses), { value?.let(onSave) }, Modifier.fillMaxWidth(), enabled = value != null && value != current, big = true)
     }
 }
+
+@Composable
+private fun LanguageSheet(selected: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) = ChoiceSheet(
+    stringResource(R.string.set_language),
+    listOf(
+        0L to stringResource(R.string.set_language_system),
+        1L to stringResource(R.string.set_language_english),
+        2L to stringResource(R.string.set_language_chinese),
+    ),
+    selected.toLong(),
+    onPick = { onPick(it.toInt()) },
+    onDismiss = onDismiss,
+)

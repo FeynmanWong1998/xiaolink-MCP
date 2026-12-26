@@ -1,0 +1,35 @@
+<resources>
+    <string name="bridge_refresh">Refresh</string>
+    <string name="bridge_section_server">Server</string>
+    <string name="bridge_server_on">MCP server on this phone</string>
+    <string name="bridge_off">Off</string>
+    <string name="bridge_running_on_port">Running on port %1$d</string>
+    <string name="bridge_stopped">Stopped</string>
+    <string name="bridge_token_required">Bearer token required on POST /mcp</string>
+    <string name="bridge_switch_on">Switch on to start the server</string>
+    <string name="bridge_not_listening">Not listening: %1$s</string>
+    <string name="bridge_enabled_not_listening">Enabled but not listening</string>
+    <string name="bridge_section_lan">LAN endpoints</string>
+    <string name="bridge_no_lan_ip">No site-local IPv4 address. Join Wi-Fi, then refresh.</string>
+    <string name="bridge_copy_url">Copy %1$s</string>
+    <string name="bridge_port">Port</string>
+    <string name="bridge_port_hint">1024-65535. Applying restarts the server when it is running.</string>
+    <string name="bridge_apply_port">Apply port</string>
+    <string name="bridge_section_token">Token</string>
+    <string name="bridge_copy_token">Copy token</string>
+    <string name="bridge_hide">Hide</string>
+    <string name="bridge_reveal">Reveal</string>
+    <string name="bridge_regenerate">Regenerate</string>
+    <string name="bridge_section_release">Release</string>
+    <string name="bridge_release_title">Delete verified copies from the glasses after backup</string>
+    <string name="bridge_release_sub">Only files already on this phone; skips files younger than the minimum age</string>
+    <string name="bridge_min_age">Minimum age (minutes)</string>
+    <string name="bridge_min_age_hint">Skip files newer than this</string>
+    <string name="bridge_save_min_age">Save minimum age</string>
+    <string name="bridge_section_connect">Connect</string>
+    <string name="bridge_connect_hint">Connect from your agent: hermes mcp add glasses --url http://&lt;phone-ip>:%1$d/mcp</string>
+    <string name="bridge_regen_title">Regenerate token?</string>
+    <string name="bridge_regen_body">The old token stops working immediately. Agents already set up with it must be updated.</string>
+    <string name="bridge_regen_confirm">Regenerate token</string>
+    <string name="bridge_cancel">Cancel</string>
+</resources>

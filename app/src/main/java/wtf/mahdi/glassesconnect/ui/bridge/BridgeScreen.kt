@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,18 +92,18 @@ fun BridgeScreen() {
 
     Column(Modifier.fillMaxSize()) {
         AppBar("Agent Bridge (MCP)", onBack = nav::back) {
-            IconBtn(R.drawable.ic_refresh, "Refresh", refresh)
+            IconBtn(R.drawable.ic_refresh, stringResource(R.string.bridge_refresh), refresh)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SectionLabel("Server")
+            SectionLabel(stringResource(R.string.bridge_section_server))
             ListGroup {
                 row {
                     SwitchRow(
                         "Agent Bridge",
-                        if (state.enabled) "MCP server on this phone" else "Off",
+                        if (state.enabled) stringResource(R.string.bridge_server_on) else stringResource(R.string.bridge_off),
                         checked = state.enabled,
                         onChange = { on ->
                             settings.enabled = on
@@ -123,15 +124,15 @@ fun BridgeScreen() {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(if (state.running) c.ok else c.muted))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (state.running) "Running on port ${state.boundPort}" else "Stopped",
+                            if (state.running) stringResource(R.string.bridge_running_on_port, state.boundPort) else stringResource(R.string.bridge_stopped),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
                             when {
-                                state.running -> "Bearer token required on POST /mcp"
-                                !state.enabled -> "Switch on to start the server"
-                                state.error != null -> "Not listening: ${state.error}"
-                                else -> "Enabled but not listening"
+                                state.running -> stringResource(R.string.bridge_token_required)
+                                !state.enabled -> stringResource(R.string.bridge_switch_on)
+                                state.error != null -> stringResource(R.string.bridge_not_listening, state.error)
+                                else -> stringResource(R.string.bridge_enabled_not_listening)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (!state.running && state.error != null && state.enabled) c.warn else c.muted,
@@ -140,10 +141,10 @@ fun BridgeScreen() {
                 }
             }
 
-            SectionLabel("LAN endpoints")
+            SectionLabel(stringResource(R.string.bridge_section_lan))
             if (lanIps.isEmpty()) {
                 Text(
-                    "No site-local IPv4 address. Join Wi-Fi, then refresh.",
+                    stringResource(R.string.bridge_no_lan_ip),
                     Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
             } else {
@@ -159,19 +160,19 @@ fun BridgeScreen() {
                                 url, Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = c.text,
                             )
-                            IconBtn(R.drawable.ic_content_copy, "Copy $url", { copy(url, url) })
+                            IconBtn(R.drawable.ic_content_copy, stringResource(R.string.bridge_copy_url, url), { copy(url, url) })
                         }
                     }
                 }
             }
 
-            SectionLabel("Port")
-            XTextField(portText, { value -> portText = value.filter { it.isDigit() } }, "Port", mono = true, keyboardType = KeyboardType.Number)
+            SectionLabel(stringResource(R.string.bridge_port))
+            XTextField(portText, { value -> portText = value.filter { it.isDigit() } }, stringResource(R.string.bridge_port), mono = true, keyboardType = KeyboardType.Number)
             Text(
-                "1024-65535. Applying restarts the server when it is running.",
+                stringResource(R.string.bridge_port_hint),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
-            XButton("Apply port", {
+            XButton(stringResource(R.string.bridge_apply_port), {
                 val port = portText.trim().toIntOrNull()
                 if (port == null || port !in 1024..65535) {
                     snack("Port must be 1024-65535")
@@ -191,7 +192,7 @@ fun BridgeScreen() {
                 }
             }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
 
-            SectionLabel("Token")
+            SectionLabel(stringResource(R.string.bridge_section_token))
             XCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -199,22 +200,22 @@ fun BridgeScreen() {
                             if (reveal) state.token else maskToken(state.token),
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace, color = c.text,
                         )
-                        IconBtn(R.drawable.ic_content_copy, "Copy token", { copy("token", state.token) })
+                        IconBtn(R.drawable.ic_content_copy, stringResource(R.string.bridge_copy_token), { copy("token", state.token) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        XLink(if (reveal) "Hide" else "Reveal", { reveal = !reveal })
-                        XLink("Regenerate", { confirmRegen = true })
+                        XLink(if (reveal) stringResource(R.string.bridge_hide) else stringResource(R.string.bridge_reveal), { reveal = !reveal })
+                        XLink(stringResource(R.string.bridge_regenerate), { confirmRegen = true })
                     }
                 }
             }
 
             HorizontalDivider(Modifier.padding(top = 10.dp), color = c.line, thickness = 1.dp)
-            SectionLabel("Release")
+            SectionLabel(stringResource(R.string.bridge_section_release))
             ListGroup {
                 row {
                     SwitchRow(
-                        "Delete verified copies from the glasses after backup",
-                        "Only files already on this phone; skips files younger than the minimum age",
+                        stringResource(R.string.bridge_release_title),
+                        stringResource(R.string.bridge_release_sub),
                         checked = state.releaseEnabled,
                         onChange = { on ->
                             settings.releaseEnabled = on
@@ -224,12 +225,12 @@ fun BridgeScreen() {
                     )
                 }
             }
-            XTextField(minAgeText, { value -> minAgeText = value.filter { it.isDigit() } }, "Minimum age (minutes)", mono = true, keyboardType = KeyboardType.Number)
+            XTextField(minAgeText, { value -> minAgeText = value.filter { it.isDigit() } }, stringResource(R.string.bridge_min_age), mono = true, keyboardType = KeyboardType.Number)
             Text(
-                "Skip files newer than this",
+                stringResource(R.string.bridge_min_age_hint),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
-            XButton("Save minimum age", {
+            XButton(stringResource(R.string.bridge_save_min_age), {
                 val minutes = minAgeText.trim().toIntOrNull()
                 if (minutes == null || minutes < 0) {
                     snack("Minimum age must be 0 or more")
@@ -240,20 +241,20 @@ fun BridgeScreen() {
                 }
             }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
 
-            SectionLabel("Connect")
+            SectionLabel(stringResource(R.string.bridge_section_connect))
             Text(
-                "Connect from your agent: hermes mcp add glasses --url http://<phone-ip>:$activePort/mcp",
+                stringResource(R.string.bridge_connect_hint, activePort),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
         }
     }
 
-    if (confirmRegen) XSheet({ confirmRegen = false }, "Regenerate token?") {
+    if (confirmRegen) XSheet({ confirmRegen = false }, stringResource(R.string.bridge_regen_title)) {
         Text(
-            "The old token stops working immediately. Agents already set up with it must be updated.",
+            stringResource(R.string.bridge_regen_body),
             style = MaterialTheme.typography.bodyMedium, color = Xiao.colors.muted,
         )
-        XButton("Regenerate token", {
+        XButton(stringResource(R.string.bridge_regen_confirm), {
             settings.token = UUID.randomUUID().toString()
             val wasRunning = AgentBridge.running
             if (wasRunning) AgentBridge.restart(context)
@@ -262,7 +263,7 @@ fun BridgeScreen() {
             refresh()
             snack(if (wasRunning) "New token generated; server restarted" else "New token generated")
         }, Modifier.fillMaxWidth(), tone = Tone.Stop, big = true)
-        XLink("Cancel", { confirmRegen = false })
+        XLink(stringResource(R.string.bridge_cancel), { confirmRegen = false })
     }
 }
 

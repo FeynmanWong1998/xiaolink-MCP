@@ -1,0 +1,15 @@
+<resources>
+    <string name="translate_starting">正在启动</string>
+    <string name="translate_starting_hint">正在打开眼镜麦克风和 Gemini</string>
+    <string name="translate_translating">翻译中</string>
+    <string name="translate_running_hint">眼镜附近的人说话会被翻译成%1$s，并通过眼镜扬声器播放</string>
+    <string name="translate_reconnecting">正在重连</string>
+    <string name="translate_reconnecting_hint">Gemini 连接已断开，正在重连</string>
+    <string name="translate_idle_title">实时翻译</string>
+    <string name="translate_no_key_hint">请先在设置中添加 Gemini API 密钥。</string>
+    <string name="translate_not_connected_hint">连接眼镜后即可开始。</string>
+    <string name="translate_idle_hint">听懂周围的人在说什么，实时翻译成%1$s。</string>
+    <string name="translate_stop">停止</string>
+    <string name="translate_start">开始</string>
+    <string name="translate_to">翻译为</string>
+</resources>

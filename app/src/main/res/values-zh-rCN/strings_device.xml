@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设备页：标题、主视觉、连接卡片、操作区、快捷设置 -->
+    <string name="device_glasses_settings">眼镜设置</string>
+    <string name="device_recent">最近</string>
+    <string name="device_see_all">查看全部</string>
+    <string name="device_glasses_name">小米 AI 眼镜</string>
+    <string name="device_connected">已连接</string>
+    <string name="device_connecting">连接中…</string>
+    <string name="device_recording">录制中 %1$s</string>
+    <string name="device_audio">录音 %1$s</string>
+    <string name="device_camera_busy">相机占用中</string>
+    <string name="device_camera_ready">相机就绪</string>
+    <string name="device_set_up_glasses">设置你的眼镜</string>
+    <string name="device_not_connected">未连接</string>
+    <string name="device_sign_in_hint">登录小米账号以获取眼镜密钥</string>
+    <string name="device_set_up">设置</string>
+    <string name="device_connect">连接</string>
+    <string name="device_photo">拍照</string>
+    <string name="device_video">录制</string>
+    <string name="device_stop">停止</string>
+    <string name="device_syncing">同步中</string>
+    <string name="device_sync">同步</string>
+    <string name="device_starting_sync">开始同步…</string>
+    <string name="device_quick_settings">快捷设置</string>
+    <string name="device_all">全部</string>
+    <string name="device_video_length">视频时长</string>
+    <string name="device_button">按键</string>
+    <string name="device_voice_wake_up">语音唤醒</string>
+</resources>

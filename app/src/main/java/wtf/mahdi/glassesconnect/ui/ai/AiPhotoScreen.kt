@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -55,15 +56,15 @@ fun AiPhotoScreen(path: String) {
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(R.drawable.ic_close, "Close", nav::back, tint = Color.White)
+            IconBtn(R.drawable.ic_close, stringResource(R.string.aiphoto_close), nav::back, tint = Color.White)
             Text(SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault()).format(Date(file.lastModified())),
                 Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleSmall)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (file.exists()) AsyncImage(file, "Photo Gemini looked at", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Text("Photo deleted", color = Color.White.copy(alpha = 0.7f))
+            if (file.exists()) AsyncImage(file, stringResource(R.string.ai_photo_desc), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else Text(stringResource(R.string.aiphoto_photo_deleted), color = Color.White.copy(alpha = 0.7f))
         }
-        XButton("Save to phone gallery", { vm.save(path) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+        XButton(stringResource(R.string.aiphoto_save_to_gallery), { vm.save(path) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
             icon = R.drawable.ic_download_done, enabled = file.exists(), big = true)
     }
 }

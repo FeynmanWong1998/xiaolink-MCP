@@ -1,0 +1,35 @@
+<resources>
+    <string name="bridge_refresh">刷新</string>
+    <string name="bridge_section_server">服务器</string>
+    <string name="bridge_server_on">此手机上的 MCP 服务器</string>
+    <string name="bridge_off">关闭</string>
+    <string name="bridge_running_on_port">正在端口 %1$d 上运行</string>
+    <string name="bridge_stopped">已停止</string>
+    <string name="bridge_token_required">POST /mcp 需要 Bearer 令牌</string>
+    <string name="bridge_switch_on">打开开关以启动服务器</string>
+    <string name="bridge_not_listening">未在监听：%1$s</string>
+    <string name="bridge_enabled_not_listening">已启用但未在监听</string>
+    <string name="bridge_section_lan">局域网端点</string>
+    <string name="bridge_no_lan_ip">没有站点本地 IPv4 地址。请连接 Wi-Fi 后刷新。</string>
+    <string name="bridge_copy_url">复制 %1$s</string>
+    <string name="bridge_port">端口</string>
+    <string name="bridge_port_hint">1024-65535。应用时如果服务器正在运行，会重启服务器。</string>
+    <string name="bridge_apply_port">应用端口</string>
+    <string name="bridge_section_token">令牌</string>
+    <string name="bridge_copy_token">复制令牌</string>
+    <string name="bridge_hide">隐藏</string>
+    <string name="bridge_reveal">显示</string>
+    <string name="bridge_regenerate">重新生成</string>
+    <string name="bridge_section_release">释放</string>
+    <string name="bridge_release_title">备份后从眼镜删除已验证的副本</string>
+    <string name="bridge_release_sub">仅处理已在本手机上的文件；跳过时长不足最小值的文件</string>
+    <string name="bridge_min_age">最小时长（分钟）</string>
+    <string name="bridge_min_age_hint">跳过比此时长更新的文件</string>
+    <string name="bridge_save_min_age">保存最小时长</string>
+    <string name="bridge_section_connect">连接</string>
+    <string name="bridge_connect_hint">从你的 Agent 连接：hermes mcp add glasses --url http://&lt;phone-ip>:%1$d/mcp</string>
+    <string name="bridge_regen_title">重新生成令牌？</string>
+    <string name="bridge_regen_body">旧令牌会立即失效。已使用该令牌的 Agent 必须更新。</string>
+    <string name="bridge_regen_confirm">重新生成令牌</string>
+    <string name="bridge_cancel">取消</string>
+</resources>

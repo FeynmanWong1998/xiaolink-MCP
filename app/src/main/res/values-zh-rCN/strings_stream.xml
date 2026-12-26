@@ -1,0 +1,25 @@
+<resources>
+    <string name="stream_title">实时推流</string>
+    <string name="stream_query_modes">查询推流模式</string>
+    <string name="stream_this_phone">此手机</string>
+    <string name="stream_rtmp_server">RTMP 服务器</string>
+    <string name="stream_no_address">没有网络地址。请连接 Wi-Fi 或开启热点。</string>
+    <string name="stream_url">推流 URL</string>
+    <string name="stream_resolution">分辨率</string>
+    <string name="stream_frame_rate">帧率</string>
+    <string name="stream_priority">优先级</string>
+    <string name="stream_glasses_wifi">眼镜 Wi-Fi</string>
+    <string name="stream_not_sent">尚未发送</string>
+    <string name="stream_stop">停止推流</string>
+    <string name="stream_start">开始推流</string>
+    <string name="stream_modes_debug">模式：%1$s（1 Wi-Fi，2 有线，4 蓝牙）</string>
+    <string name="stream_fps_value">%1$d fps</string>
+    <string name="stream_wifi_sheet_body">眼镜会加入此网络来推送视频流。请使用与接收端相同的网络，或手机热点。</string>
+    <string name="stream_network_name">网络名称</string>
+    <string name="stream_wifi_password">密码（留空 = 开放网络）</string>
+    <string name="stream_send_to_glasses">发送到眼镜</string>
+    <string name="stream_saved_list">已保存列表</string>
+    <string name="stream_live_badge">直播中</string>
+    <string name="stream_receiver_waiting">接收端监听 :1935。等待眼镜…</string>
+    <string name="stream_choose_this_phone">选择「此手机」在此预览</string>
+</resources>

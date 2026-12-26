@@ -1,0 +1,42 @@
+<resources>
+    <string name="video_title">Live video chat</string>
+    <string name="video_output_phone">Phone</string>
+    <string name="video_output_default">Default</string>
+    <string name="video_refresh_ips">Refresh phone IP addresses</string>
+    <string name="video_configure_wifi">Configure glasses Wi-Fi</string>
+    <string name="video_empty_live">Speak normally — Gemini sees your glasses view at 1 FPS.</string>
+    <string name="video_empty_waiting">Waiting for the glasses camera stream…</string>
+    <string name="video_empty_reconnecting">Reconnecting to Gemini…</string>
+    <string name="video_empty_idle">Start a live video chat so Gemini sees what you see. Replies play on the phone speaker (glasses mute speakers while streaming; choose Default for earbuds).</string>
+    <string name="video_message_label">Message</string>
+    <string name="video_message_placeholder">Ask about what you see…</string>
+    <string name="video_send">Send</string>
+    <string name="video_muted">Muted</string>
+    <string name="video_mic">Mic</string>
+    <string name="video_auto_mute">Auto-mute</string>
+    <string name="video_barge_in">Barge-in</string>
+    <string name="video_stop">Stop</string>
+    <string name="video_start">Start</string>
+    <string name="video_glasses_wifi">Glasses Wi-Fi</string>
+    <string name="video_wifi_sheet_body">The glasses join this network to stream video to your phone. Use the same Wi-Fi as your phone, or your phone\'s hotspot.</string>
+    <string name="video_network_name">Network name</string>
+    <string name="video_password">Password (empty = open)</string>
+    <string name="video_wifi_send">Send to glasses</string>
+    <string name="video_wifi_saved_list">Saved list</string>
+    <string name="video_badge_live">LIVE</string>
+    <string name="video_speaking">Speaking</string>
+    <string name="video_fps">%1$d fps</string>
+    <string name="video_frames">%1$d frames</string>
+    <string name="video_status_starting">Starting RTMP receiver and Gemini…</string>
+    <string name="video_status_waiting">Receiver ready on :1935. Waiting for glasses camera…</string>
+    <string name="video_status_connected">Camera stream connected</string>
+    <string name="video_status_idle">Wear the glasses and tap Start to begin</string>
+    <string name="video_no_key">Set your Gemini API key first.</string>
+    <string name="video_settings">Settings</string>
+    <string name="video_output_phone_speaker">Phone speaker</string>
+    <string name="video_output_default_headset">Default / Headset</string>
+    <string name="video_no_ip">No phone network IP found. Join Wi-Fi or turn on mobile hotspot.</string>
+    <string name="video_wifi_not_configured">Not configured — tap to send Wi-Fi to glasses</string>
+    <string name="video_stream">Stream</string>
+    <string name="video_typed">Typed</string>
+</resources>
