@@ -82,6 +82,7 @@ fun MoreScreen() {
                         value = st.cropOnSync?.label ?: "Off", onClick = { cropSheet = true })
                 }
                 row { ListRow("Gemini", if (st.hasKey) "Key, models, voice, instructions" else "API key not set", R.drawable.ic_auto_awesome, onClick = { nav.go(Route.AiSettings) }) }
+                row { ListRow("Agent Bridge", "MCP server, port, token, release", R.drawable.ic_data_object, onClick = { nav.go(Route.Bridge) }) } // AGENT-BRIDGE: Agent Bridge (MCP) settings
             }
             SectionLabel("Developer")
             ListGroup {

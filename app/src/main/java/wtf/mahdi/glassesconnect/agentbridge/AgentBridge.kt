@@ -64,6 +64,66 @@ object AgentBridge {
 
     @Volatile private var server: McpServer? = null
 
+    /** Why the last [start] failed; null after a successful start. Shown on the Agent Bridge screen. */
+    @Volatile private var lastError: String? = null
+
+    /** Single UI listener, notified whenever [start], [stop] or [restart] finish. */
+    @Volatile private var stateListener: (() -> Unit)? = null
+
+    /** Live snapshot of the bridge for the Agent Bridge settings screen. */
+    data class BridgeState(
+        val running: Boolean,
+        val boundPort: Int,
+        val enabled: Boolean,
+        val port: Int,
+        val token: String,
+        val releaseEnabled: Boolean,
+        val releaseMinAgeMinutes: Int,
+        val error: String?,
+    )
+
+    /** True while the MCP server is listening (the live server, not the prefs flag). */
+    @get:JvmStatic
+    val running: Boolean get() = server != null
+
+    /** Reads the live server state together with the current [BridgeSettings] snapshot. */
+    @JvmStatic
+    fun snapshot(context: Context): BridgeState {
+        val settings = BridgeSettings(context.applicationContext)
+        val live = server
+        return BridgeState(
+            running = live != null,
+            boundPort = live?.boundPort ?: -1,
+            enabled = settings.enabled,
+            port = settings.port,
+            token = settings.token,
+            releaseEnabled = settings.releaseEnabled,
+            releaseMinAgeMinutes = settings.releaseMinAgeMinutes,
+            error = lastError,
+        )
+    }
+
+    /** Applies changed settings (port, token) by stopping and starting the server again. */
+    @JvmStatic
+    fun restart(context: Context) {
+        stop()
+        start(context)
+    }
+
+    /** Site-local IPv4 addresses for the LAN endpoint list on the Agent Bridge settings screen. */
+    @JvmStatic
+    fun lanIpv4(): List<String> = localIpv4Addresses()
+
+    /** Registers the UI listener; pass null when the screen leaves composition. */
+    @JvmStatic
+    fun setStateListener(listener: (() -> Unit)?) {
+        stateListener = listener
+    }
+
+    private fun notifyState() {
+        stateListener?.let { runCatching { it() } }
+    }
+
     /** Completed by [onP2p] with the glasses' Wi-Fi Direct IP; awaited by glasses_release_files. */
     @Volatile private var p2pWaiter: CompletableDeferred<String>? = null
 
@@ -96,6 +156,7 @@ object AgentBridge {
             runCatching { instance.start() }
                 .onSuccess {
                     server = instance
+                    lastError = null
                     Log.i(TAG, "MCP bridge listening on port ${instance.boundPort} (${tools.size} tools)")
                     GlassesController.get(app)
                         .log("AgentBridge: MCP listening on port ${instance.boundPort}, token ${settings.token}")
@@ -112,9 +173,11 @@ object AgentBridge {
                 }
                 .onFailure {
                     Log.e(TAG, "Cannot start MCP bridge on port ${settings.port}: ${it.message}")
+                    lastError = it.message ?: it.javaClass.simpleName
                     runCatching { instance.stop() }
                 }
         }
+        notifyState()
     }
 
     /** Stops the server and releases the speech player; called from GlassesService.onDestroy. */
@@ -132,6 +195,7 @@ object AgentBridge {
             speechFile?.delete()
             speechFile = null
         }
+        notifyState()
     }
 
     /**

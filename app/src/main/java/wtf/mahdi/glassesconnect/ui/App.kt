@@ -116,6 +116,7 @@ fun XiaoApp(controller: GlassesController) {
                             entry<Route.Viewer> { ViewerScreen(it.key) }
                             entry<Route.AiPhoto> { AiPhotoScreen(it.path) }
                             entry<Route.AiSettings> { AiSettingsScreen() }
+                            entry<Route.Bridge> { wtf.mahdi.glassesconnect.ui.bridge.BridgeScreen() } // AGENT-BRIDGE: Agent Bridge (MCP) settings screen
                             entry<Route.VideoChat> { VideoChatScreen() }
                             entry<Route.Stream> { StreamScreen() }
                             entry<Route.Settings> { SettingsScreen() }
