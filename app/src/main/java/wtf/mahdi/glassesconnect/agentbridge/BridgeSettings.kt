@@ -49,10 +49,11 @@ class BridgeSettings(context: Context) {
 
     /**
      * Who handles an AIVS wake-up: [VOICE_AGENT] = the Agent Bridge voice turn (capture + webhook POST),
-     * [VOICE_GEMINI] = the built-in Gemini Live assistant. Default: Agent.
+     * [VOICE_GEMINI] = the built-in Gemini Live assistant. Default: Gemini (upstream behavior unchanged;
+     * Agent is opt-in per device from the Agent Bridge screen).
      */
     var voiceAssistant: String
-        get() = prefs.getString(KEY_VOICE_ASSISTANT, VOICE_AGENT).orEmpty().ifBlank { VOICE_AGENT }
+        get() = prefs.getString(KEY_VOICE_ASSISTANT, VOICE_GEMINI).orEmpty().ifBlank { VOICE_GEMINI }
         set(value) = prefs.edit().putString(KEY_VOICE_ASSISTANT, value).apply()
 
     /** Full webhook URL a voice turn is POSTed to (entered on the Agent Bridge screen); empty = no POST. */
