@@ -1,4 +1,4 @@
-# XiaoLink
+# XiaoLink- MCP
 
 Unofficial Android app for the **Xiaomi AI glasses (662D)**. Use the glasses without the official, China-only app.
 
