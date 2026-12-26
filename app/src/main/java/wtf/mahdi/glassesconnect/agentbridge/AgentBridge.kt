@@ -64,6 +64,9 @@ object AgentBridge {
 
     @Volatile private var server: McpServer? = null
 
+    /** Application context kept from [start]; the voice turn (F6) and [wantsVoice] read it. */
+    @Volatile private var appContext: Context? = null
+
     /** Why the last [start] failed; null after a successful start. Shown on the Agent Bridge screen. */
     @Volatile private var lastError: String? = null
 
@@ -135,6 +138,7 @@ object AgentBridge {
     @JvmStatic
     fun start(context: Context) {
         val app = context.applicationContext
+        appContext = app
         val settings = BridgeSettings(app)
         if (!settings.enabled) {
             Log.i(TAG, "Agent bridge disabled (agentbridge enabled=false)")
@@ -187,6 +191,8 @@ object AgentBridge {
             runCatching { server?.stop() }
             server = null
         }
+        runCatching { voiceTurnInstance?.stop() }
+        voiceTurnInstance = null
         p2pWaiter?.completeExceptionally(IllegalStateException("agent bridge stopped"))
         p2pWaiter = null
         synchronized(speechLock) {
@@ -207,6 +213,83 @@ object AgentBridge {
     fun onP2p(ip: String) {
         if (ip.isBlank()) return
         p2pWaiter?.complete(ip)
+    }
+
+    // ------------------------------------------------------------- voice (F6)
+
+    /** Voice turn hosted while `voiceAssistant=agent`; null until the first wake-up. */
+    @Volatile private var voiceTurnInstance: VoiceTurn? = null
+    private val voiceLock = Any()
+
+    /**
+     * True when the bridge is enabled and the Bridge screen's Voice assistant is set to Agent.
+     * GlassesController asks this before dispatching an AIVS wake-up or a voice DATA packet:
+     * true routes them here (VoiceTurn), false keeps the upstream AiAssistant path.
+     */
+    @JvmStatic
+    fun wantsVoice(): Boolean {
+        val ctx = appContext ?: return false
+        val settings = BridgeSettings(ctx)
+        return settings.enabled && settings.voiceAssistant == BridgeSettings.VOICE_AGENT
+    }
+
+    /** Glasses reported an AIVS wake-up (glasses -> AgentBridge hook beside `ai.onWake`). */
+    @JvmStatic
+    fun onWakeUp() {
+        val ctx = appContext ?: return
+        voiceTurn(ctx).onWake()
+    }
+
+    /** Voice channel packet (VoiceMassData, glasses -> AgentBridge hook beside `ai.onVoice`). */
+    @JvmStatic
+    fun onVoiceAudio(data: ByteArray) {
+        val ctx = appContext ?: return
+        voiceTurn(ctx).onVoice(data)
+    }
+
+    private fun voiceTurn(ctx: Context): VoiceTurn = voiceTurnInstance ?: synchronized(voiceLock) {
+        voiceTurnInstance ?: VoiceTurn(
+            config = {
+                val s = BridgeSettings(ctx)
+                VoiceTurn.Config(
+                    webhookUrl = s.webhookUrl,
+                    webhookSecret = s.webhookSecret,
+                    voiceSilenceMs = s.voiceSilenceMs,
+                    voiceMaxSeconds = s.voiceMaxSeconds,
+                )
+            },
+            sendToGlasses = { packet -> sendVoicePacket(ctx, packet) },
+            wavFile = { File(ctx.cacheDir, "agentbridge-voice-${System.currentTimeMillis()}.wav") },
+            log = { line -> runCatching { GlassesController.get(ctx).log(line) } },
+        ).also { voiceTurnInstance = it }
+    }
+
+    /** Sends one AIVS packet through GlassesController.send (same path as the other bridge tools). */
+    private fun sendVoicePacket(ctx: Context, packet: ByteArray) {
+        GlassesController.get(ctx).send(
+            GlassesCommands.Command(
+                key = "agentbridge_voice_turn",
+                title = "Voice turn (AIVS)",
+                type = 14,
+                id = 5,
+                explanation = "Glasses MCP bridge: AIVS voice turn (status / stop capture)",
+                changesDevice = true,
+            ) { packet },
+        )
+    }
+
+    /** AivsStatus for the glasses: voice 0 idle/2 recording/3 standby, tts 0 idle/1 playing/2 thinking. */
+    private fun sendVoiceStatus(ctx: Context, voice: Int, tts: Int) {
+        GlassesController.get(ctx).send(
+            GlassesCommands.Command(
+                key = "agentbridge_voice_status",
+                title = "Voice assistant state",
+                type = 14,
+                id = 5,
+                explanation = "Glasses MCP bridge: AivsStatus voice=$voice tts=$tts",
+                changesDevice = true,
+            ) { GlassesCommands.aivsStatus(voice, tts) },
+        )
     }
 
     /**
@@ -426,11 +509,21 @@ object AgentBridge {
         val done = CompletableDeferred<Boolean>()
         Handler(Looper.getMainLooper()).post {
             try {
-                var language = tts.setLanguage(Locale.getDefault())
-                if (language < TextToSpeech.LANG_AVAILABLE) language = tts.setLanguage(Locale.US)
+                // AGENT-BRIDGE: default to Mandarin; the Meizu engine picked Cantonese when no language was set.
+                var chosen = Locale.SIMPLIFIED_CHINESE
+                var language = tts.setLanguage(chosen)
+                if (language < TextToSpeech.LANG_AVAILABLE) {
+                    chosen = Locale.CHINA
+                    language = tts.setLanguage(chosen)
+                }
+                if (language < TextToSpeech.LANG_AVAILABLE) {
+                    chosen = Locale.getDefault()
+                    language = tts.setLanguage(chosen)
+                }
+                GlassesController.get(ctx).log("AgentBridge: TTS language $chosen (setLanguage=$language)")
                 if (language < TextToSpeech.LANG_AVAILABLE) {
                     done.completeExceptionally(IllegalStateException(
-                        "TextToSpeech has no voice for ${Locale.getDefault()} or en-US",
+                        "TextToSpeech has no voice for zh-CN, zh or ${Locale.getDefault()}",
                     ))
                     return@post
                 }
@@ -463,7 +556,9 @@ object AgentBridge {
                 else "TextToSpeech synthesis timed out after ${TTS_SYNTH_TIMEOUT_MS / 1000}s",
             )
         }
-        playWav(wav)
+        // AGENT-BRIDGE: AivsStatus Speaking (voice=3, tts=1) before playback, Idle (0/0) when it ends.
+        if (wantsVoice()) sendVoiceStatus(ctx, 3, 1)
+        playWav(wav) { if (wantsVoice()) sendVoiceStatus(ctx, 0, 0) }
         return obj("queued" to Json.Bool(true))
     }
 
@@ -491,7 +586,7 @@ object AgentBridge {
     }
 
     /** Starts [file] asynchronously on the media audio stream (A2DP -> glasses speaker). */
-    private fun playWav(file: File) {
+    private fun playWav(file: File, onDone: () -> Unit = {}) {
         val player = MediaPlayer()
         try {
             player.setAudioAttributes(
@@ -506,14 +601,18 @@ object AgentBridge {
             file.delete()
             throw IllegalStateException("Cannot prepare speech playback: ${e.message}", e)
         }
+        val finished = java.util.concurrent.atomic.AtomicBoolean(false)
         val cleanup: () -> Unit = {
-            runCatching { player.release() }
-            file.delete()
-            synchronized(speechLock) {
-                if (speechPlayer === player) {
-                    speechPlayer = null
-                    speechFile = null
+            if (finished.compareAndSet(false, true)) {
+                runCatching { player.release() }
+                file.delete()
+                synchronized(speechLock) {
+                    if (speechPlayer === player) {
+                        speechPlayer = null
+                        speechFile = null
+                    }
                 }
+                runCatching { onDone() }
             }
         }
         player.setOnPreparedListener { mp -> runCatching { mp.start() }.onFailure { cleanup() } }

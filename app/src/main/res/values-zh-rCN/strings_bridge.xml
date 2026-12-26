@@ -32,4 +32,18 @@
     <string name="bridge_regen_body">旧令牌会立即失效。已使用该令牌的 Agent 必须更新。</string>
     <string name="bridge_regen_confirm">重新生成令牌</string>
     <string name="bridge_cancel">取消</string>
+    <string name="bridge_section_voice">语音</string>
+    <string name="bridge_voice_assistant">语音助手</string>
+    <string name="bridge_voice_agent">Agent</string>
+    <string name="bridge_voice_gemini">Gemini</string>
+    <string name="bridge_voice_hint">Agent：唤醒后录音并 POST 到 Webhook（回答经 glasses_speak 念出）。Gemini：内置 Gemini Live 助手。</string>
+    <string name="bridge_voice_webhook_url">Webhook 地址</string>
+    <string name="bridge_voice_webhook_url_hint">完整 URL：语音回合 POST 到这里（JSON，带签名的 WAV base64）。</string>
+    <string name="bridge_voice_webhook_secret">Webhook 密钥</string>
+    <string name="bridge_voice_webhook_secret_hint">X-Webhook-Signature-V2 的 HMAC-SHA256 密钥。</string>
+    <string name="bridge_voice_advanced">高级</string>
+    <string name="bridge_voice_advanced_hide">收起高级</string>
+    <string name="bridge_voice_silence_ms">静音判停（毫秒）</string>
+    <string name="bridge_voice_max_seconds">最长时长（秒）</string>
+    <string name="bridge_voice_save_advanced">保存时长</string>
 </resources>

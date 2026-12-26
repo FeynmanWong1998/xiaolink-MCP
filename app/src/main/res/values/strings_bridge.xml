@@ -32,4 +32,18 @@
     <string name="bridge_regen_body">The old token stops working immediately. Agents already set up with it must be updated.</string>
     <string name="bridge_regen_confirm">Regenerate token</string>
     <string name="bridge_cancel">Cancel</string>
+    <string name="bridge_section_voice">Voice</string>
+    <string name="bridge_voice_assistant">Voice assistant</string>
+    <string name="bridge_voice_agent">Agent</string>
+    <string name="bridge_voice_gemini">Gemini</string>
+    <string name="bridge_voice_hint">Agent: a glasses wake-up is recorded and POSTed to your webhook (the answer comes back through glasses_speak). Gemini: the built-in Gemini Live assistant.</string>
+    <string name="bridge_voice_webhook_url">Webhook URL</string>
+    <string name="bridge_voice_webhook_url_hint">Full URL: voice turns are POSTed here (JSON with a signed base64 WAV).</string>
+    <string name="bridge_voice_webhook_secret">Webhook secret</string>
+    <string name="bridge_voice_webhook_secret_hint">HMAC-SHA256 key for X-Webhook-Signature-V2.</string>
+    <string name="bridge_voice_advanced">Advanced</string>
+    <string name="bridge_voice_advanced_hide">Hide advanced</string>
+    <string name="bridge_voice_silence_ms">Silence (ms)</string>
+    <string name="bridge_voice_max_seconds">Max length (s)</string>
+    <string name="bridge_voice_save_advanced">Save timing</string>
 </resources>

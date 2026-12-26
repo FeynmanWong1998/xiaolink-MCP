@@ -595,7 +595,7 @@ class GlassesController private constructor(private val app: Application) {
             when {
                 translator.active -> { log("AI wake ignored: live translation running"); session?.send(GlassesCommands.aivsStopCapture()) }
                 videoChat.active -> { log("AI wake ignored: live video chat running"); session?.send(GlassesCommands.aivsStopCapture()) }
-                else -> ai.onWake(event.cmd)
+                else -> if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsVoice()) wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onWakeUp() else ai.onWake(event.cmd) // AGENT-BRIDGE: wake -> VoiceTurn when voiceAssistant=agent
             }
         }
         if (event is GlassesEvents.RecordResponse) translator.onRecordResponse(event.code, event.reason)
@@ -677,7 +677,7 @@ class GlassesController private constructor(private val app: Application) {
             if (++recordPackets % 1000 == 1L) log("Record audio #$recordPackets size=${data.size} head=${Proto.hex(data.copyOfRange(0, minOf(data.size, 8)))}")
             return
         }
-        ai.onVoice(data)
+        if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsVoice()) wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onVoiceAudio(data) else ai.onVoice(data) // AGENT-BRIDGE: voice DATA -> VoiceTurn when voiceAssistant=agent
         fun u16(o: Int) = ((data[o].toInt() and 255) shl 8) or (data[o + 1].toInt() and 255)
         val cmd = if (data.size > 1) data[1].toInt() and 255 else -1
         val type = if (cmd == 2 && data.size >= 6) u16(4) else -1

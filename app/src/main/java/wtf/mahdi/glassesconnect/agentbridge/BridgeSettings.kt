@@ -47,12 +47,50 @@ class BridgeSettings(context: Context) {
         get() = prefs.getInt(KEY_RELEASE_MIN_AGE_MINUTES, 30)
         set(value) = prefs.edit().putInt(KEY_RELEASE_MIN_AGE_MINUTES, value).apply()
 
-    private companion object {
-        const val NAME = "agentbridge"
-        const val KEY_ENABLED = "enabled"
-        const val KEY_TOKEN = "token"
-        const val KEY_PORT = "port"
-        const val KEY_RELEASE_ENABLED = "release_enabled"
-        const val KEY_RELEASE_MIN_AGE_MINUTES = "release_min_age_minutes"
+    /**
+     * Who handles an AIVS wake-up: [VOICE_AGENT] = the Agent Bridge voice turn (capture + webhook POST),
+     * [VOICE_GEMINI] = the built-in Gemini Live assistant. Default: Agent.
+     */
+    var voiceAssistant: String
+        get() = prefs.getString(KEY_VOICE_ASSISTANT, VOICE_AGENT).orEmpty().ifBlank { VOICE_AGENT }
+        set(value) = prefs.edit().putString(KEY_VOICE_ASSISTANT, value).apply()
+
+    /** Full webhook URL a voice turn is POSTed to (entered on the Agent Bridge screen); empty = no POST. */
+    var webhookUrl: String
+        get() = prefs.getString(KEY_WEBHOOK_URL, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_WEBHOOK_URL, value).apply()
+
+    /** HMAC-SHA256 secret for X-Webhook-Signature-V2: hex(hmac(secret, "<timestamp>." + body)). */
+    var webhookSecret: String
+        get() = prefs.getString(KEY_WEBHOOK_SECRET, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_WEBHOOK_SECRET, value).apply()
+
+    /** Trailing silence (ms) that ends a voice turn. */
+    var voiceSilenceMs: Int
+        get() = prefs.getInt(KEY_VOICE_SILENCE_MS, 1800)
+        set(value) = prefs.edit().putInt(KEY_VOICE_SILENCE_MS, value).apply()
+
+    /** Hard upper bound (seconds) of one voice capture. */
+    var voiceMaxSeconds: Int
+        get() = prefs.getInt(KEY_VOICE_MAX_SECONDS, 30)
+        set(value) = prefs.edit().putInt(KEY_VOICE_MAX_SECONDS, value).apply()
+
+    companion object {
+        /** voiceAssistant value: Agent Bridge voice turn (wake -> webhook). */
+        const val VOICE_AGENT = "agent"
+        /** voiceAssistant value: built-in Gemini Live assistant (upstream behaviour). */
+        const val VOICE_GEMINI = "gemini"
+
+        private const val NAME = "agentbridge"
+        private const val KEY_ENABLED = "enabled"
+        private const val KEY_TOKEN = "token"
+        private const val KEY_PORT = "port"
+        private const val KEY_RELEASE_ENABLED = "release_enabled"
+        private const val KEY_RELEASE_MIN_AGE_MINUTES = "release_min_age_minutes"
+        private const val KEY_VOICE_ASSISTANT = "voice_assistant"
+        private const val KEY_WEBHOOK_URL = "webhook_url"
+        private const val KEY_WEBHOOK_SECRET = "webhook_secret"
+        private const val KEY_VOICE_SILENCE_MS = "voice_silence_ms"
+        private const val KEY_VOICE_MAX_SECONDS = "voice_max_seconds"
     }
 }

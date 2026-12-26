@@ -43,6 +43,7 @@ import wtf.mahdi.glassesconnect.ui.components.IconBtn
 import wtf.mahdi.glassesconnect.ui.components.ListGroup
 import wtf.mahdi.glassesconnect.ui.components.LocalSnack
 import wtf.mahdi.glassesconnect.ui.components.SectionLabel
+import wtf.mahdi.glassesconnect.ui.components.Segmented
 import wtf.mahdi.glassesconnect.ui.components.SwitchRow
 import wtf.mahdi.glassesconnect.ui.components.Tone
 import wtf.mahdi.glassesconnect.ui.components.XButton
@@ -77,6 +78,13 @@ fun BridgeScreen() {
     var minAgeText by rememberSaveable(state.releaseMinAgeMinutes) { mutableStateOf(state.releaseMinAgeMinutes.toString()) }
     var reveal by rememberSaveable { mutableStateOf(false) }
     var confirmRegen by rememberSaveable { mutableStateOf(false) }
+    // Voice section: written to BridgeSettings as they change; read by AgentBridge.wantsVoice / VoiceTurn.
+    var voiceAssistant by rememberSaveable { mutableStateOf(settings.voiceAssistant) }
+    var webhookUrlText by rememberSaveable { mutableStateOf(settings.webhookUrl) }
+    var webhookSecretText by rememberSaveable { mutableStateOf(settings.webhookSecret) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var silenceText by rememberSaveable { mutableStateOf(settings.voiceSilenceMs.toString()) }
+    var maxSecondsText by rememberSaveable { mutableStateOf(settings.voiceMaxSeconds.toString()) }
 
     DisposableEffect(Unit) {
         AgentBridge.setStateListener { tick++ }
@@ -240,6 +248,75 @@ fun BridgeScreen() {
                     snack("Minimum age saved ($minutes minutes)")
                 }
             }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
+
+            HorizontalDivider(Modifier.padding(top = 10.dp), color = c.line, thickness = 1.dp)
+            SectionLabel(stringResource(R.string.bridge_section_voice))
+            Text(
+                stringResource(R.string.bridge_voice_assistant),
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelLarge, color = c.text,
+            )
+            Segmented(
+                listOf(stringResource(R.string.bridge_voice_agent), stringResource(R.string.bridge_voice_gemini)),
+                selected = if (voiceAssistant == BridgeSettings.VOICE_GEMINI) 1 else 0,
+                onSelect = { index ->
+                    voiceAssistant = if (index == 0) BridgeSettings.VOICE_AGENT else BridgeSettings.VOICE_GEMINI
+                    settings.voiceAssistant = voiceAssistant
+                    refresh()
+                    snack(if (index == 0) "Voice assistant: Agent" else "Voice assistant: Gemini")
+                },
+            )
+            Text(
+                stringResource(R.string.bridge_voice_hint),
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+            XTextField(
+                webhookUrlText,
+                { value -> webhookUrlText = value.trim(); settings.webhookUrl = webhookUrlText },
+                stringResource(R.string.bridge_voice_webhook_url),
+                mono = true, placeholder = "https://…",
+            )
+            Text(
+                stringResource(R.string.bridge_voice_webhook_url_hint),
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+            XTextField(
+                webhookSecretText,
+                { value -> webhookSecretText = value; settings.webhookSecret = value },
+                stringResource(R.string.bridge_voice_webhook_secret),
+                password = true,
+            )
+            Text(
+                stringResource(R.string.bridge_voice_webhook_secret_hint),
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+            XLink(
+                if (advanced) stringResource(R.string.bridge_voice_advanced_hide) else stringResource(R.string.bridge_voice_advanced),
+                { advanced = !advanced },
+            )
+            if (advanced) {
+                XTextField(
+                    silenceText, { value -> silenceText = value.filter { it.isDigit() } },
+                    stringResource(R.string.bridge_voice_silence_ms), mono = true, keyboardType = KeyboardType.Number,
+                )
+                XTextField(
+                    maxSecondsText, { value -> maxSecondsText = value.filter { it.isDigit() } },
+                    stringResource(R.string.bridge_voice_max_seconds), mono = true, keyboardType = KeyboardType.Number,
+                )
+                XButton(stringResource(R.string.bridge_voice_save_advanced), {
+                    val ms = silenceText.trim().toIntOrNull()
+                    val seconds = maxSecondsText.trim().toIntOrNull()
+                    if (ms == null || ms < 200) {
+                        snack("Silence must be 200 ms or more")
+                    } else if (seconds == null || seconds !in 1..600) {
+                        snack("Max length must be 1-600 s")
+                    } else {
+                        settings.voiceSilenceMs = ms
+                        settings.voiceMaxSeconds = seconds
+                        refresh()
+                        snack("Voice timing saved")
+                    }
+                }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
+            }
 
             SectionLabel(stringResource(R.string.bridge_section_connect))
             Text(
