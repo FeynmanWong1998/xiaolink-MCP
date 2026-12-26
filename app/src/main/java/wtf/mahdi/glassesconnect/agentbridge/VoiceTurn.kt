@@ -9,7 +9,6 @@ import wtf.mahdi.glassesconnect.ai.MsbcDecoder
 import wtf.mahdi.glassesconnect.protocol.GlassesCommands
 import java.io.File
 import java.io.FileOutputStream
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -24,14 +23,29 @@ import kotlin.math.sqrt
  * signed webhook POST. The answer is spoken by the existing `glasses_speak` MCP tool; this class
  * only listens and sends and never waits for a reply.
  *
- * States: Idle -> (wake while voiceAssistant=agent) Listening -> (silence > voiceSilenceMs or
- * total > voiceMaxSeconds) Thinking -> POST -> Idle.
+ * Segmented capture (voice-v2): the glasses firmware closes its microphone window after ~5 s on
+ * its own (STOP_CAPTURE instruction, "own timeout"). A turn is therefore built from capture
+ * segments, each written to a temporary PCM file. When the glasses close a window while the
+ * segment carried voiced audio and the turn is still below voiceMaxSeconds, the turn chains:
+ * it sends `GlassesCommands.aivsWake()` to reopen the microphone and starts the next segment.
+ * Silence (voiceSilenceMs of trailing silence) or the maximum length finalizes the turn: the
+ * segments are stitched into one WAV cache file (a single 44-byte header written then) and POSTed.
+ * With `voiceChain=false` the old single-window behaviour is kept (no continuation wake).
  *
- * Listening drives AivsStatus Listening (voice 2, tts 0) and appends the decoded 16 kHz mono
- * s16le PCM to a WAV file with a standard 44-byte header; the RIFF/data sizes are back-filled
- * when the turn ends. Thinking drives AivsStatus Thinking (voice 3 standby, tts 2 thinking),
- * builds the JSON body and POSTs it with OkHttp (fire-and-forget, 10 s timeout, the outcome is
- * only logged), then reports Idle (0/0).
+ * Walkie-talkie stop: an AivsWakeUp while Listening (including during a chain) is the user's
+ * second long-press = manual end of the turn: it finalizes and POSTs at once instead of
+ * starting a new turn. A wake inside [CHAIN_WAKE_GUARD_MS] after our own continuation wake is
+ * treated as the glasses' echo of that wake and ignored (it must not end the chained turn).
+ *
+ * States: Idle -> (wake while voiceAssistant=agent) Listening -> (silence > voiceSilenceMs or
+ * total > voiceMaxSeconds) Thinking -> POST -> Idle. A STOP_CAPTURE while Listening does not
+ * finish the turn by itself: it closes the current segment and either chains (new segment) or
+ * finalizes. AivsWakeUp within 1 s after a finalize is ignored (glasses echo / leftover event).
+ *
+ * Listening drives AivsStatus Listening (voice 2, tts 0) and writes the decoded 16 kHz mono
+ * s16le PCM to segment files; Thinking drives AivsStatus Thinking (voice 3 standby, tts 2
+ * thinking), builds the JSON body and POSTs it with OkHttp (fire-and-forget, 10 s timeout, one
+ * retry 5 s later, the outcome is only logged), then reports Idle (0/0).
  *
  * POST contract (frozen):
  *   URL    settings.webhookUrl
@@ -47,21 +61,27 @@ class VoiceTurn(
     /** Read at the start and at the end of each turn, so changed settings apply immediately. */
     private val config: () -> Config,
     private val sendToGlasses: (ByteArray) -> Unit,
-    /** Fresh destination for the next WAV (cacheDir), called once per turn. */
+    /** Fresh destination for the next WAV (cacheDir), called once per turn at finalize. */
     private val wavFile: () -> File,
+    /** Fresh temporary PCM file for capture segment [index] (1-based, cacheDir). */
+    private val segmentFile: (Int) -> File,
     private val log: (String) -> Unit,
 ) {
-    /** Settings snapshot of one turn (BridgeSettings: webhookUrl, webhookSecret, voiceSilenceMs, voiceMaxSeconds). */
+    /** Settings snapshot of one turn (BridgeSettings: webhookUrl, webhookSecret, voiceSilenceMs, voiceMaxSeconds, voiceChain). */
     data class Config(
         val webhookUrl: String = "",
         val webhookSecret: String = "",
-        val voiceSilenceMs: Int = 1800,
-        val voiceMaxSeconds: Int = 30,
+        val voiceSilenceMs: Int = 2500,
+        val voiceMaxSeconds: Int = 120,
+        val voiceChain: Boolean = true,
     )
 
     private enum class Phase { Idle, Listening, Thinking }
 
-    /** Single worker for state changes, WAV writes and the POST (packets can queue behind it). */
+    /** Outcome of one POST attempt: OK (2xx), FAILED (network / non-2xx, worth a retry), SKIPPED (nothing to send). */
+    private enum class PostResult { OK, FAILED, SKIPPED }
+
+    /** Single worker for state changes, segment writes and the POST (packets can queue behind it). */
     private val worker = Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "agentbridge-voice").apply { isDaemon = true }
     }
@@ -77,20 +97,46 @@ class VoiceTurn(
         .build()
 
     private var phase = Phase.Idle
-    private var out: FileOutputStream? = null
-    private var file: File? = null
-    private var pcmBytes = 0L
+    /** Completed capture segments of the current turn, in order (temporary PCM files). */
+    private val segments = mutableListOf<File>()
+    private var segOut: FileOutputStream? = null
+    private var segFile: File? = null
+    private var segIndex = 0
+    /** Bytes written to the current segment. */
+    private var segBytes = 0L
+    /** True once a packet above [VOICE_RMS] was heard in the current segment. */
+    private var segVoiced = false
+    /** Bytes across all segments of the turn so far. */
+    private var totalBytes = 0L
     private var startedAt = 0L
     /** Start of the trailing silence: the wake time, then the time of the last voiced packet. */
     private var lastVoiceAt = 0L
     /** True once a packet above [VOICE_RMS] was heard in this turn. */
     private var heard = false
+    /** Wall clock of the last finalize; wake-ups inside [FINALIZE_DEBOUNCE_MS] are ignored. */
+    private var lastFinalizeAt = 0L
+    /** Wall clock of our last continuation wake; a wake inside [CHAIN_WAKE_GUARD_MS] is its echo. */
+    private var lastChainWakeAt = 0L
     private var watchdog: ScheduledFuture<*>? = null
 
     /** Glasses reported an AIVS wake-up: they are already streaming the microphone. */
     fun onWake() = worker.execute {
         if (phase == Phase.Thinking) {
             log("Voice: wake ignored (thinking)")
+            return@execute
+        }
+        if (System.currentTimeMillis() - lastFinalizeAt < FINALIZE_DEBOUNCE_MS) {
+            log("Voice: wake ignored (debounce after finalize)")
+            return@execute
+        }
+        if (phase == Phase.Listening) {
+            // Walkie-talkie: a second long-press during capture ends the turn instead of starting one.
+            if (System.currentTimeMillis() - lastChainWakeAt < CHAIN_WAKE_GUARD_MS) {
+                log("Voice: wake ignored (echo of the continuation wake)")
+                return@execute
+            }
+            log("Voice: wake while listening (second long-press) -> finalize now")
+            collectSegment("manual stop (wake during capture)", allowChain = false)
             return@execute
         }
         startTurn()
@@ -111,13 +157,23 @@ class VoiceTurn(
         }
     }
 
+    /**
+     * Glasses closed the microphone window (STOP_CAPTURE instruction, e.g. their ~5 s own timeout).
+     * Closes the current segment and either chains a new one (voiced segment, under the limit,
+     * voiceChain on) or finalizes the turn.
+     */
+    fun onGlassesStopCapture() = worker.execute {
+        if (phase != Phase.Listening) return@execute
+        collectSegment("glasses closed the capture window", allowChain = true)
+    }
+
     /** Stops the worker and drops an in-flight capture (agent bridge stopped). */
     fun stop() {
         runCatching {
             worker.execute {
                 watchdog?.cancel(false)
                 watchdog = null
-                closeWav()?.delete()
+                discardSegments()
                 phase = Phase.Idle
             }
         }
@@ -131,44 +187,76 @@ class VoiceTurn(
     private fun startTurn() {
         watchdog?.cancel(false)
         watchdog = null
-        closeWav()?.delete()
+        discardSegments()
         decoder.reset()
-        val next = wavFile()
-        val stream = runCatching { FileOutputStream(next) }.getOrElse {
-            log("Voice: cannot create ${next.name}: ${it.message}")
-            returnToIdle()
-            return
-        }
-        runCatching { stream.write(wavHeader(0)) }.onFailure {
-            log("Voice: WAV header write failed: ${it.message}")
-        }
-        file = next
-        out = stream
-        pcmBytes = 0
-        heard = false
         val now = System.currentTimeMillis()
         startedAt = now
         lastVoiceAt = now
+        heard = false
+        totalBytes = 0
+        segIndex = 0
         phase = Phase.Listening
+        if (!openSegment()) {
+            returnToIdle()
+            return
+        }
         sendToGlasses(GlassesCommands.aivsStatus(2, 0))
         watchdog = worker.scheduleWithFixedDelay(Runnable { checkTimeout() }, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS)
         log("Voice: listening")
     }
 
+    /** Opens the next segment file; a fresh temporary PCM file per capture window. */
+    private fun openSegment(): Boolean {
+        segIndex += 1
+        val next = runCatching { segmentFile(segIndex) }.getOrElse {
+            log("Voice: cannot allocate segment $segIndex: ${it.message}")
+            return false
+        }
+        val stream = runCatching { FileOutputStream(next) }.getOrElse {
+            log("Voice: cannot create ${next.name}: ${it.message}")
+            return false
+        }
+        segFile = next
+        segOut = stream
+        segBytes = 0
+        segVoiced = false
+        return true
+    }
+
+    private fun closeSegment() {
+        val stream = segOut
+        segOut = null
+        if (stream != null) runCatching { stream.close() }.onFailure { log("Voice: segment close failed: ${it.message}") }
+        val target = segFile
+        segFile = null
+        if (target != null) segments += target
+    }
+
+    /** Closes the current segment and deletes every segment file of the turn. */
+    private fun discardSegments() {
+        closeSegment()
+        segments.forEach { runCatching { it.delete() } }
+        segments.clear()
+        segBytes = 0
+        segVoiced = false
+    }
+
     private fun appendPcm(pcm: ByteArray) {
-        val stream = out ?: return
+        val stream = segOut ?: return
         val wrote = runCatching { stream.write(pcm) }.isSuccess
         if (!wrote) {
-            log("Voice: WAV write failed")
+            log("Voice: segment write failed")
             return
         }
-        pcmBytes += pcm.size
+        segBytes += pcm.size
+        totalBytes += pcm.size
         val level = rms(pcm)
         if (level >= VOICE_RMS) {
+            segVoiced = true
             heard = true
             lastVoiceAt = System.currentTimeMillis()
         }
-        if (pcmBytes == pcm.size.toLong()) log("Voice: first PCM ${pcm.size} B, rms=${level.toInt()}")
+        if (totalBytes == pcm.size.toLong()) log("Voice: first PCM ${pcm.size} B, rms=${level.toInt()}")
     }
 
     private fun checkTimeout() {
@@ -180,31 +268,86 @@ class VoiceTurn(
         // Before the first voiced frame give the user a little longer than the trailing silence.
         val quietLimit = if (heard) silenceMs else maxOf(silenceMs, WAKE_GRACE_MS)
         when {
-            now - startedAt >= maxMs -> finishTurn("max length ${maxMs} ms")
-            now - lastVoiceAt >= quietLimit -> finishTurn(if (heard) "silence ${quietLimit} ms" else "no speech in ${quietLimit} ms")
+            now - startedAt >= maxMs -> collectSegment("max length $maxMs ms", allowChain = false)
+            now - lastVoiceAt >= quietLimit ->
+                collectSegment(if (heard) "silence $quietLimit ms" else "no speech in $quietLimit ms", allowChain = false)
         }
+    }
+
+    /**
+     * Closes the current segment and decides what happens next: a voiced segment below the
+     * maximum length chains another capture window (aivsWake) when [allowChain] and voiceChain
+     * are on; otherwise (silent segment = the user finished, limit reached, chaining disabled)
+     * the turn is finalized. Silence-driven segment ends never chain: trailing silence is the
+     * "user finished" signal, so chaining there would only add idle time.
+     */
+    private fun collectSegment(reason: String, allowChain: Boolean) {
+        if (phase != Phase.Listening) return
+        closeSegment()
+        val cfg = config()
+        val maxMs = cfg.voiceMaxSeconds.coerceAtLeast(1) * 1000L
+        val elapsedMs = totalBytes / PCM_BYTES_PER_MS
+        val voiced = segVoiced
+        val atLimit = elapsedMs >= maxMs
+        val chain = allowChain && cfg.voiceChain && voiced && !atLimit
+        log("Voice: segment $segIndex closed ($reason): ${segBytes / PCM_BYTES_PER_MS} ms, voiced=$voiced, total $elapsedMs/${maxMs} ms")
+        if (chain) {
+            sendToGlasses(GlassesCommands.aivsWake())
+            lastChainWakeAt = System.currentTimeMillis()
+            if (!openSegment()) {
+                finishTurn("cannot open the next capture segment")
+                return
+            }
+            sendToGlasses(GlassesCommands.aivsStatus(2, 0))
+            log("Voice: chaining capture window ${segIndex} (aivsWake)")
+            return
+        }
+        finishTurn(
+            when {
+                atLimit -> "max length $maxMs ms"
+                voiced && !cfg.voiceChain -> "$reason, chain disabled"
+                voiced && !allowChain -> "$reason, user finished"
+                else -> "$reason, segment silent"
+            },
+        )
     }
 
     private fun finishTurn(reason: String) {
         if (phase != Phase.Listening) return
         watchdog?.cancel(false)
         watchdog = null
+        closeSegment()
         sendToGlasses(GlassesCommands.aivsStopCapture())
-        val wav = closeWav()
-        val dataBytes = pcmBytes
-        pcmBytes = 0
+        val parts = segments.toList()
+        segments.clear()
+        val dataBytes = totalBytes
+        totalBytes = 0
+        segBytes = 0
         val durationMs = dataBytes / PCM_BYTES_PER_MS
-        log("Voice: turn ended ($reason): ${durationMs} ms, $dataBytes B PCM")
+        log("Voice: turn ended ($reason): $durationMs ms, $dataBytes B PCM in ${parts.size} segment(s)")
+        val wav = stitchWav(parts, dataBytes)
         if (wav == null || !wav.exists() || wav.length() <= WAV_HEADER) {
             wav?.delete()
             log("Voice: nothing heard; nothing to send")
+            lastFinalizeAt = System.currentTimeMillis()
             returnToIdle()
             return
         }
         phase = Phase.Thinking
         sendToGlasses(GlassesCommands.aivsStatus(3, 2))
-        postTurn(config(), wav, durationMs)
+        val cfg = config()
+        val first = postTurn(cfg, wav, durationMs)
+        if (first == PostResult.FAILED) {
+            log("Voice: POST failed; retrying once in ${RETRY_DELAY_MS / 1000} s")
+            runCatching { Thread.sleep(RETRY_DELAY_MS) }
+            when (postTurn(cfg, wav, durationMs)) {
+                PostResult.OK -> log("Voice: retry succeeded")
+                PostResult.FAILED -> log("Voice: retry failed; giving up on this turn")
+                PostResult.SKIPPED -> Unit
+            }
+        }
         wav.delete()
+        lastFinalizeAt = System.currentTimeMillis()
         returnToIdle()
     }
 
@@ -215,22 +358,38 @@ class VoiceTurn(
 
     // ------------------------------------------------------------------- WAV
 
-    /** An incomplete WAV (header-only) is removed; otherwise the sizes are back-filled at offset 0. */
-    private fun closeWav(): File? {
-        val stream = out
-        out = null
-        if (stream != null) runCatching { stream.close() }.onFailure { log("Voice: WAV close failed: ${it.message}") }
-        val target = file
-        file = null
-        if (target == null) return null
-        if (pcmBytes <= 0) return target
-        val size = pcmBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        runCatching {
-            RandomAccessFile(target, "rw").use { raf ->
-                raf.seek(0)
-                raf.write(wavHeader(size))
+    /**
+     * Stitches the segment PCM files into one WAV: the 44-byte header is written once with the
+     * final data size, then every segment's bytes are copied in order. Segment files are deleted.
+     */
+    private fun stitchWav(parts: List<File>, dataBytes: Long): File? {
+        val target = runCatching { wavFile() }.getOrElse {
+            log("Voice: cannot allocate WAV file: ${it.message}")
+            parts.forEach { runCatching { it.delete() } }
+            return null
+        }
+        val size = dataBytes.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        val result = runCatching {
+            FileOutputStream(target).use { stream ->
+                stream.write(wavHeader(size))
+                val buffer = ByteArray(64 * 1024)
+                for (part in parts) {
+                    part.inputStream().use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            stream.write(buffer, 0, read)
+                        }
+                    }
+                }
             }
-        }.onFailure { log("Voice: WAV header back-fill failed: ${it.message}") }
+        }
+        result.onFailure { log("Voice: WAV stitch failed: ${it.message}") }
+        parts.forEach { runCatching { it.delete() } }
+        if (result.isFailure) {
+            runCatching { target.delete() }
+            return null
+        }
         return target
     }
 
@@ -270,15 +429,15 @@ class VoiceTurn(
 
     // ------------------------------------------------------------------ POST
 
-    private fun postTurn(cfg: Config, wav: File, durationMs: Long) {
+    private fun postTurn(cfg: Config, wav: File, durationMs: Long): PostResult {
         val url = cfg.webhookUrl.trim()
         if (url.isEmpty()) {
             log("Voice: webhookUrl is not set; turn dropped")
-            return
+            return PostResult.SKIPPED
         }
         val wavBytes = runCatching { wav.readBytes() }.getOrElse {
             log("Voice: cannot read ${wav.name}: ${it.message}")
-            return
+            return PostResult.SKIPPED
         }
         val ts = System.currentTimeMillis() / 1000L
         val body = buildString {
@@ -307,22 +466,24 @@ class VoiceTurn(
                 .build()
         } catch (e: Exception) {
             log("Voice: invalid webhookUrl '$url': ${e.message}")
-            return
+            return PostResult.SKIPPED
         }
         val started = System.currentTimeMillis()
-        try {
+        return try {
             client.newCall(request).execute().use { response ->
                 val text = runCatching { response.body?.string() }.getOrNull().orEmpty().trim()
                 log(
                     "Voice: POST ${request.url} -> HTTP ${response.code} in ${System.currentTimeMillis() - started} ms" +
                         if (text.isEmpty()) "" else ": ${text.take(200)}",
                 )
+                if (response.code in 200..299) PostResult.OK else PostResult.FAILED
             }
         } catch (e: Exception) {
             log(
                 "Voice: POST ${request.url} failed after ${System.currentTimeMillis() - started} ms: " +
                     (e.message ?: e.javaClass.simpleName),
             )
+            PostResult.FAILED
         }
     }
 
@@ -345,6 +506,12 @@ class VoiceTurn(
         const val WAKE_GRACE_MS = 5_000L
         const val TICK_MS = 100L
         const val POST_TIMEOUT_S = 10L
+        /** AivsWakeUp inside this window after a finalize is an echo / leftover and is ignored. */
+        const val FINALIZE_DEBOUNCE_MS = 1_000L
+        /** AivsWakeUp inside this window after our continuation wake is its echo, not a second press. */
+        const val CHAIN_WAKE_GUARD_MS = 1_500L
+        /** Delay before the single POST retry. */
+        const val RETRY_DELAY_MS = 5_000L
         private val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }

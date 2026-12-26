@@ -11,6 +11,7 @@
     <string name="gallery_starting_sync">开始同步…</string>
     <string name="gallery_new_on_glasses">眼镜上有 %1$d 个新文件</string>
     <string name="gallery_wifi_direct">通过 Wi-Fi Direct 下载到本机</string>
+    <string name="gallery_sync_wifi_off">Wi-Fi 已关闭——请开启后重试</string>
     <string name="gallery_permission_title">之前同步过但没显示？</string>
     <string name="gallery_allow_media">允许访问媒体</string>
     <string name="gallery_items_count">%1$d 项</string>

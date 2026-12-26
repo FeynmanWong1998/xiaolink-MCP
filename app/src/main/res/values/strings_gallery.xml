@@ -11,6 +11,7 @@
     <string name="gallery_starting_sync">Starting sync…</string>
     <string name="gallery_new_on_glasses">%1$d new on your glasses</string>
     <string name="gallery_wifi_direct">Downloads over Wi-Fi Direct to this phone</string>
+    <string name="gallery_sync_wifi_off">Wi-Fi is off — turn it on and retry</string>
     <string name="gallery_permission_title">Synced earlier but not shown?</string>
     <string name="gallery_allow_media">Allow media access</string>
     <string name="gallery_items_count">%1$d items</string>

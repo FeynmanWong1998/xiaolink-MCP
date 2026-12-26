@@ -46,4 +46,6 @@
     <string name="bridge_voice_silence_ms">Silence (ms)</string>
     <string name="bridge_voice_max_seconds">Max length (s)</string>
     <string name="bridge_voice_save_advanced">Save timing</string>
+    <string name="bridge_voice_chain_title">Chain capture windows</string>
+    <string name="bridge_voice_chain_sub">Keep listening when the glasses close their 5 s window; all segments become one WAV</string>
 </resources>

@@ -46,4 +46,6 @@
     <string name="bridge_voice_silence_ms">静音判停（毫秒）</string>
     <string name="bridge_voice_max_seconds">最长时长（秒）</string>
     <string name="bridge_voice_save_advanced">保存时长</string>
+    <string name="bridge_voice_chain_title">链式续窗</string>
+    <string name="bridge_voice_chain_sub">眼镜 5 秒自动关窗后立即续开，多段缝合为一个 WAV</string>
 </resources>

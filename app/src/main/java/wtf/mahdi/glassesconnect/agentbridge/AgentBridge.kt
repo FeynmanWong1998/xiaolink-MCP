@@ -247,6 +247,13 @@ object AgentBridge {
         voiceTurn(ctx).onVoice(data)
     }
 
+    /** Glasses closed the AIVS microphone window (STOP_CAPTURE -> AgentBridge hook beside `ai.onStopCapture`). */
+    @JvmStatic
+    fun onGlassesStopCapture() {
+        val ctx = appContext ?: return
+        voiceTurn(ctx).onGlassesStopCapture()
+    }
+
     private fun voiceTurn(ctx: Context): VoiceTurn = voiceTurnInstance ?: synchronized(voiceLock) {
         voiceTurnInstance ?: VoiceTurn(
             config = {
@@ -256,10 +263,14 @@ object AgentBridge {
                     webhookSecret = s.webhookSecret,
                     voiceSilenceMs = s.voiceSilenceMs,
                     voiceMaxSeconds = s.voiceMaxSeconds,
+                    voiceChain = s.voiceChain,
                 )
             },
             sendToGlasses = { packet -> sendVoicePacket(ctx, packet) },
             wavFile = { File(ctx.cacheDir, "agentbridge-voice-${System.currentTimeMillis()}.wav") },
+            segmentFile = { index ->
+                File(ctx.cacheDir, "agentbridge-voice-seg-${System.currentTimeMillis()}-$index.pcm")
+            },
             log = { line -> runCatching { GlassesController.get(ctx).log(line) } },
         ).also { voiceTurnInstance = it }
     }
@@ -301,11 +312,36 @@ object AgentBridge {
             .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
             .flatMap { iface -> iface.inetAddresses.toList() }
             .filterIsInstance<Inet4Address>()
-            .filter { it.isSiteLocalAddress && !it.isLoopbackAddress }
+            .filter { it.isSiteLocalAddress || isTailnetAddress(it.hostAddress.orEmpty()) }
             .map { it.hostAddress.orEmpty() }
             .filter { it.isNotBlank() }
             .distinct()
+            .sortedBy { endpointRank(it) }
     }.getOrDefault(emptyList())
+
+    /**
+     * Preferred order of LAN endpoints for the agent: home Wi-Fi (192.168/16) first, then the
+     * tailnet (100.64/10) and other private ranges, and 10/8 last because carrier CGNAT and some
+     * VPNs hand out 10.x addresses that the agent cannot reach. No address is dropped.
+     */
+    private fun endpointRank(ip: String): Int {
+        val parts = ip.split(".").mapNotNull { it.toIntOrNull() }
+        if (parts.size != 4) return 2
+        val a = parts[0]
+        val b = parts[1]
+        return when {
+            a == 192 && b == 168 -> 0
+            a == 100 && b in 64..127 -> 1
+            a == 10 -> 3
+            else -> 2
+        }
+    }
+
+    /** 100.64.0.0/10: carrier-grade NAT space, used by Tailscale and other tailnets. */
+    private fun isTailnetAddress(ip: String): Boolean {
+        val parts = ip.split(".").mapNotNull { it.toIntOrNull() }
+        return parts.size == 4 && parts[0] == 100 && parts[1] in 64..127
+    }
 
     // ------------------------------------------------------------------ tools
 

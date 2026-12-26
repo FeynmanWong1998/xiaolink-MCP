@@ -67,13 +67,22 @@ class BridgeSettings(context: Context) {
 
     /** Trailing silence (ms) that ends a voice turn. */
     var voiceSilenceMs: Int
-        get() = prefs.getInt(KEY_VOICE_SILENCE_MS, 1800)
+        get() = prefs.getInt(KEY_VOICE_SILENCE_MS, 2500)
         set(value) = prefs.edit().putInt(KEY_VOICE_SILENCE_MS, value).apply()
 
     /** Hard upper bound (seconds) of one voice capture. */
     var voiceMaxSeconds: Int
-        get() = prefs.getInt(KEY_VOICE_MAX_SECONDS, 30)
+        get() = prefs.getInt(KEY_VOICE_MAX_SECONDS, 120)
         set(value) = prefs.edit().putInt(KEY_VOICE_MAX_SECONDS, value).apply()
+
+    /**
+     * Chain capture windows: when the glasses close their ~5 s microphone window after voiced
+     * audio, wake them again (aivsWake) and keep collecting; the segments become one WAV.
+     * False restores the single-window behaviour.
+     */
+    var voiceChain: Boolean
+        get() = prefs.getBoolean(KEY_VOICE_CHAIN, true)
+        set(value) = prefs.edit().putBoolean(KEY_VOICE_CHAIN, value).apply()
 
     companion object {
         /** voiceAssistant value: Agent Bridge voice turn (wake -> webhook). */
@@ -92,5 +101,6 @@ class BridgeSettings(context: Context) {
         private const val KEY_WEBHOOK_SECRET = "webhook_secret"
         private const val KEY_VOICE_SILENCE_MS = "voice_silence_ms"
         private const val KEY_VOICE_MAX_SECONDS = "voice_max_seconds"
+        private const val KEY_VOICE_CHAIN = "voice_chain"
     }
 }

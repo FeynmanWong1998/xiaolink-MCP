@@ -599,7 +599,7 @@ class GlassesController private constructor(private val app: Application) {
             }
         }
         if (event is GlassesEvents.RecordResponse) translator.onRecordResponse(event.code, event.reason)
-        if (event is GlassesEvents.AivsInstructions && 3 in event.resultTypes) ai.onStopCapture()
+        if (event is GlassesEvents.AivsInstructions && 3 in event.resultTypes) if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsVoice()) wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onGlassesStopCapture() else ai.onStopCapture() // AGENT-BRIDGE: STOP_CAPTURE -> VoiceTurn when voiceAssistant=agent
         if (event is GlassesEvents.MisProperties) event.battery?.let { b -> _ui.update { it.copy(battery = b) } }
         _ui.update { s ->
             s.copy(events = (s.events + "${time.format(Date())} ${event.summary}").takeLast(50),

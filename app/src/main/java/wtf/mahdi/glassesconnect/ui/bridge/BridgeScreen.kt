@@ -85,6 +85,7 @@ fun BridgeScreen() {
     var advanced by rememberSaveable { mutableStateOf(false) }
     var silenceText by rememberSaveable { mutableStateOf(settings.voiceSilenceMs.toString()) }
     var maxSecondsText by rememberSaveable { mutableStateOf(settings.voiceMaxSeconds.toString()) }
+    var voiceChain by rememberSaveable { mutableStateOf(settings.voiceChain) }
 
     DisposableEffect(Unit) {
         AgentBridge.setStateListener { tick++ }
@@ -294,6 +295,21 @@ fun BridgeScreen() {
                 { advanced = !advanced },
             )
             if (advanced) {
+                ListGroup {
+                    row {
+                        SwitchRow(
+                            stringResource(R.string.bridge_voice_chain_title),
+                            stringResource(R.string.bridge_voice_chain_sub),
+                            checked = voiceChain,
+                            onChange = { on ->
+                                voiceChain = on
+                                settings.voiceChain = on
+                                refresh()
+                                snack(if (on) "Chain capture on" else "Chain capture off")
+                            },
+                        )
+                    }
+                }
                 XTextField(
                     silenceText, { value -> silenceText = value.filter { it.isDigit() } },
                     stringResource(R.string.bridge_voice_silence_ms), mono = true, keyboardType = KeyboardType.Number,
