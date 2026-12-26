@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "XiaoLink"
 include(":app")
+include(":mcp") // AGENT-BRIDGE: portable MCP server module

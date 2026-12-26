@@ -579,6 +579,7 @@ class GlassesController private constructor(private val app: Application) {
             GlassesCommands.misDid = did; prefs.edit().putString("mis_did", did).apply(); log("MIS did = $did")
         }
         if (event is GlassesEvents.P2pResult) p2pResult?.complete(event)
+        if (event is GlassesEvents.P2pResult) wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onP2p(event.ip) // AGENT-BRIDGE: share the active P2P ip with release-files
         when (event) {
             is GlassesEvents.WifiResult -> _ui.update { it.copy(stream = it.stream.copy(wifi = event.summary.removePrefix("Wi-Fi result "))) }
             is GlassesEvents.LiveModes -> _ui.update { it.copy(stream = it.stream.copy(modes = "supported ${event.supported}, current ${event.current}")) }
