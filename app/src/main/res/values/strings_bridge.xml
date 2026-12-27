@@ -22,7 +22,7 @@
     <string name="bridge_regenerate">Regenerate</string>
     <string name="bridge_section_release">Glasses storage</string>
     <string name="bridge_section_connect">Connect</string>
-    <string name="bridge_connect_hint">Connect from your agent: hermes mcp add glasses --url http://&lt;phone-ip>:%1$d/mcp</string>
+    <string name="bridge_connect_hint">Connect from your agent: hermes mcp add xiaolink --url http://&lt;phone-ip>:%1$d/mcp</string>
     <string name="bridge_regen_title">Regenerate token?</string>
     <string name="bridge_regen_body">The old token stops working immediately. Agents already set up with it must be updated.</string>
     <string name="bridge_regen_confirm">Regenerate token</string>

@@ -22,7 +22,7 @@
     <string name="bridge_regenerate">重新生成</string>
     <string name="bridge_section_release">眼镜存储</string>
     <string name="bridge_section_connect">连接</string>
-    <string name="bridge_connect_hint">从你的 Agent 连接：hermes mcp add glasses --url http://&lt;phone-ip>:%1$d/mcp</string>
+    <string name="bridge_connect_hint">从你的 Agent 连接：hermes mcp add xiaolink --url http://&lt;phone-ip>:%1$d/mcp</string>
     <string name="bridge_regen_title">重新生成令牌？</string>
     <string name="bridge_regen_body">旧令牌会立即失效。已使用该令牌的 Agent 必须更新。</string>
     <string name="bridge_regen_confirm">重新生成令牌</string>
