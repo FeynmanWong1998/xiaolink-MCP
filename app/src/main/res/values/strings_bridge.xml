@@ -47,9 +47,9 @@
     <string name="bridge_voice_rms_threshold">Voice threshold (RMS)</string>
     <string name="bridge_voice_rms_threshold_hint">Reference: silence 1-10, speech 30-358 (tune it from rmsMax in the log). Default 20.</string>
     <!-- AGENT-BRIDGE (r8): storage block wording — originals kept; auto-clean consequence -->
-    <string name="bridge_release_note">Glasses originals are kept by default, so you can switch back to the official app and sync to Xiaomi Cloud anytime</string>
+    <string name="bridge_release_note">Glasses originals are kept by default — the official app can still sync them anytime. With auto-clean on, files are deleted once their verified phone copy exists; they can no longer sync via the official app.</string>
     <string name="bridge_auto_clean_title">Auto-clean</string>
-    <string name="bridge_auto_clean_sub">Delete originals after a verified sync, same as the official app; deleted files can no longer sync via the official app</string>
+    <string name="bridge_auto_clean_sub">Same as the official app</string>
     <!-- AGENT-BRIDGE (r9): "Clean up now" — one sync that also deletes files with a phone-verified copy from the glasses -->
     <string name="bridge_clean_now">Clean up now</string>
     <string name="bridge_clean_now_sub">Sync, then delete files on the glasses that already have a phone-verified copy. Unsynced originals are left alone.</string>
