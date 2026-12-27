@@ -1,0 +1,2 @@
+# AGENT-BRIDGE: JitPack build config (GitHub tag -> dev.glassesbridge:mcp via https://jitpack.io).
+jdk: openjdk21

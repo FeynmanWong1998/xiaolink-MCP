@@ -62,6 +62,8 @@ class GlassesService : Service() {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, RECEIVER_EXPORTED) else registerReceiver(receiver, filter)
+        // AGENT-BRIDGE: host MCP server
+        wtf.mahdi.glassesconnect.agentbridge.AgentBridge.start(applicationContext)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -92,6 +94,7 @@ class GlassesService : Service() {
     override fun onDestroy() {
         runCatching { unregisterReceiver(receiver) }
         scope.cancel()
+        wtf.mahdi.glassesconnect.agentbridge.AgentBridge.stop() // AGENT-BRIDGE: stop MCP server
         super.onDestroy()
     }
 

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gallery screen -->
+    <string name="gallery_title">Gallery</string>
+    <string name="gallery_sync">Sync</string>
+    <string name="gallery_photos_and_videos">Photos &amp; videos</string>
+    <string name="gallery_recordings">Recordings</string>
+    <string name="gallery_all">All</string>
+    <string name="gallery_photos">Photos</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_starting_sync">Starting sync…</string>
+    <string name="gallery_new_on_glasses">%1$d new on your glasses</string>
+    <string name="gallery_wifi_direct">Downloads over Wi-Fi Direct to this phone</string>
+    <string name="gallery_sync_wifi_off">Wi-Fi is off — turn it on and retry</string>
+    <string name="gallery_permission_title">Synced earlier but not shown?</string>
+    <string name="gallery_allow_media">Allow media access</string>
+    <string name="gallery_items_count">%1$d items</string>
+    <string name="gallery_empty_title">No photos yet</string>
+    <string name="gallery_empty_body">Take a photo with the glasses, then tap Sync to copy it to this phone.</string>
+    <!-- Viewer screen -->
+    <string name="gallery_close">Close</string>
+    <string name="gallery_details">Details</string>
+    <string name="gallery_nothing_to_show">Nothing to show</string>
+    <string name="gallery_share">Share</string>
+    <string name="gallery_ask_gemini">Ask Gemini</string>
+    <string name="gallery_crop">Crop</string>
+    <string name="gallery_open">Open</string>
+    <string name="gallery_crop_video">Crop video</string>
+    <string name="gallery_crop_photo">Crop photo</string>
+    <string name="gallery_save_cropped_copy">Save cropped copy</string>
+    <string name="gallery_crop_video_note">The video is re-encoded. This takes about as long as the video plays.</string>
+    <string name="gallery_still_on_glasses">Still on the glasses. This is a small preview;\nSync copies the full file to this phone.</string>
+    <string name="gallery_ask_gemini_title">Ask Gemini about this photo</string>
+    <string name="gallery_add_gemini_key">Add a Gemini API key on the Gemini tab first.</string>
+    <string name="gallery_question_label">Question</string>
+    <string name="gallery_asking_gemini">Asking Gemini…</string>
+    <string name="gallery_ask">Ask</string>
+    <!-- Crop sheet -->
+    <string name="gallery_off">Off</string>
+    <string name="gallery_zoom">Zoom</string>
+    <string name="gallery_shape">Shape</string>
+    <string name="gallery_pick_zoom_shape">Pick a zoom or a shape.</string>
+    <string name="gallery_output_size">Output %1$d × %2$d px</string>
+    <string name="gallery_from_photo">" (from a %1$d × %2$d photo)"</string>
+    <!-- Recordings -->
+    <string name="gallery_recording_on_glasses">Recording on glasses</string>
+    <string name="gallery_stop">Stop</string>
+    <string name="gallery_record_audio">Record audio</string>
+    <string name="gallery_record_audio_hint">Two-finger gesture on the glasses, or start here</string>
+    <string name="gallery_start">Start</string>
+    <string name="gallery_pause">Pause</string>
+    <string name="gallery_play">Play</string>
+    <string name="gallery_on_glasses">On glasses</string>
+    <string name="gallery_no_recordings">No recordings yet</string>
+    <string name="gallery_no_recordings_body">Record with the two-finger gesture on the glasses, then tap Sync to copy it to this phone.</string>
+    <!-- AGENT-BRIDGE: day labels, viewer meta, open-file snack -->
+    <string name="gallery_today">Today</string>
+    <string name="gallery_yesterday">Yesterday</string>
+    <string name="gallery_media_video">Video</string>
+    <string name="gallery_media_photo">Photo</string>
+    <string name="gallery_meta_on_glasses">%1$s · on the glasses</string>
+    <string name="gallery_no_app_open">No app can open this file</string>
+    <!-- r10: GalleryViewModel / Viewer messages and defaults -->
+    <string name="gal_msg_cropping_original_kept">Cropping… the original is kept</string>
+    <string name="gallery_question_default">What is in this photo?</string>
+    <string name="gallery_msg_gemini_failed">Gemini request failed</string>
+    <string name="gallery_msg_cannot_decode">Cannot decode %1$s</string>
+    <string name="gallery_crop_original">Original</string>
+    <!-- r10: crop status text (GlassesController.cropMedia, already localized at source) -->
+    <string name="gallery_crop_cropping_name">Cropping %1$s…</string>
+    <string name="gallery_crop_cropping_video">Cropping video %1$d%%</string>
+    <string name="gallery_crop_saved_copy">Saved cropped copy (%1$s)</string>
+    <string name="gallery_crop_failed">Crop failed: %1$s</string>
+    <string name="gallery_msg_unknown_error">unknown error</string>
+</resources>

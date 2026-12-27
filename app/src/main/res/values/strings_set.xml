@@ -1,0 +1,23 @@
+<resources>
+    <string name="set_title">Glasses settings</string>
+    <string name="set_read_from_glasses">Read from glasses</string>
+    <string name="set_section_device">Device</string>
+    <string name="set_bluetooth_mac">Bluetooth MAC</string>
+    <string name="set_no_glasses_selected">No glasses selected</string>
+    <string name="set_connect_to_change">Connect the glasses to change settings.</string>
+    <string name="set_reading_settings">Reading settings…</string>
+    <string name="set_raw_value">Raw value</string>
+    <string name="set_not_set">Not set</string>
+    <string name="set_not_reported">Not reported by these glasses: %1$s</string>
+    <string name="set_raw_value_hint">Raw protocol value (%1$d..%2$d). The meaning is not confirmed; the official app does not write it.</string>
+    <string name="set_value">Value</string>
+    <string name="set_write_to_glasses">Write to glasses</string>
+    <string name="set_language">Language</string>
+    <string name="set_language_system">System default</string>
+    <string name="set_language_english">English</string>
+    <string name="set_language_chinese">简体中文</string>
+    <string name="set_language_requires_android13">Requires Android 13+</string>
+    <!-- r10: SettingsViewModel messages -->
+    <string name="set_msg_reading">Reading settings from the glasses</string>
+    <string name="set_msg_mac_copied">MAC address copied</string>
+</resources>

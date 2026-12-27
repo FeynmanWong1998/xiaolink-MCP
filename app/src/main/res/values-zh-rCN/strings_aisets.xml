@@ -1,0 +1,27 @@
+<resources>
+    <string name="aisets_title">Gemini 设置</string>
+    <string name="aisets_section_account">账户</string>
+    <string name="aisets_api_key">API 密钥</string>
+    <string name="aisets_api_key_hint">来自 aistudio.google.com。仅保存在本机，仅发送给 Google。</string>
+    <string name="aisets_section_models">模型</string>
+    <string name="aisets_live_model">实时模型（语音）</string>
+    <string name="aisets_photo_model">照片模型</string>
+    <string name="aisets_models_hint">留空则使用默认模型。照片模型负责回答关于眼镜摄像头所见内容的问题。</string>
+    <string name="aisets_section_answers">回答</string>
+    <string name="aisets_voice">声音</string>
+    <string name="aisets_default">默认</string>
+    <string name="aisets_answer_language">回答语言</string>
+    <string name="aisets_answer_language_ph">与提问语言一致</string>
+    <string name="aisets_custom_instructions">自定义指令</string>
+    <string name="aisets_custom_instructions_ph">例如：回答不超过一句话。我是素食者。</string>
+    <string name="aisets_custom_instructions_hint">将追加到内置指令中，内置指令负责摄像头工具。</string>
+    <string name="aisets_save">保存</string>
+    <string name="aisets_section_history">历史记录</string>
+    <string name="aisets_clear_history">清除历史记录</string>
+    <string name="aisets_turns_stored">本机已保存 %1$d 条，共 %2$d 条</string>
+    <string name="aisets_clear_history_title">清除历史记录？</string>
+    <string name="aisets_clear_history_body">将从此手机删除全部 %1$d 条对话及其照片。</string>
+    <!-- r10: AiSettingsViewModel 消息 -->
+    <string name="aisets_msg_saved">已保存，下次唤醒时生效</string>
+    <string name="aisets_msg_history_cleared">历史记录已清除</string>
+</resources>

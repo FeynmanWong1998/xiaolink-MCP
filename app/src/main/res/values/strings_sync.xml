@@ -1,0 +1,22 @@
+<resources>
+    <!-- r10: gallery sync status (SyncState), prefix sync_ -->
+    <string name="sync_failed">Failed: %1$s</string>
+    <string name="sync_needs_android10">Needs Android 10+</string>
+    <string name="sync_p2p_unavailable">Wi-Fi Direct unavailable: %1$s</string>
+    <string name="sync_unknown_error">unknown error</string>
+    <string name="sync_creating_group">Creating Wi-Fi Direct group…</string>
+    <string name="sync_asking_join">Asking glasses to join…</string>
+    <string name="sync_listing">Listing files on %1$s…</string>
+    <string name="sync_cleaning_up">Cleaning up %1$d/%2$d: %3$s</string>
+    <string name="sync_downloading">Downloading %1$d/%2$d: %3$s</string>
+    <string name="sync_downloading_mb">Downloading %1$d/%2$d: %3$s %4$d/%5$d MB</string>
+    <string name="sync_cropping">Cropping %1$d/%2$d: %3$s</string>
+    <string name="sync_cropping_pct">Cropping %1$d/%2$d: %3$s %4$d%%</string>
+    <string name="sync_done">Done: %1$d saved, %2$d already in gallery</string>
+    <string name="sync_done_skipped">Done: %1$d saved, %2$d already in gallery, %3$d unsupported skipped</string>
+    <string name="sync_done_released">Done: %1$d saved, %2$d already in gallery, released %3$d</string>
+    <string name="sync_done_skipped_released">Done: %1$d saved, %2$d already in gallery, %3$d unsupported skipped, released %4$d</string>
+    <string name="sync_err_join_timeout">Glasses did not join (timeout)</string>
+    <string name="sync_err_refused">Glasses refused: %1$s</string>
+    <string name="sync_err_code">code %1$d</string>
+</resources>

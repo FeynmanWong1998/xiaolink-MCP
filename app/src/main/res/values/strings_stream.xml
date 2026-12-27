@@ -1,0 +1,35 @@
+<resources>
+    <string name="stream_title">Live stream</string>
+    <string name="stream_query_modes">Query stream modes</string>
+    <string name="stream_this_phone">This phone</string>
+    <string name="stream_rtmp_server">RTMP server</string>
+    <string name="stream_no_address">No network address. Join Wi-Fi or turn on the hotspot.</string>
+    <string name="stream_url">Stream URL</string>
+    <string name="stream_resolution">Resolution</string>
+    <string name="stream_frame_rate">Frame rate</string>
+    <string name="stream_priority">Priority</string>
+    <string name="stream_glasses_wifi">Glasses Wi-Fi</string>
+    <string name="stream_not_sent">Not sent yet</string>
+    <string name="stream_stop">Stop stream</string>
+    <string name="stream_start">Start stream</string>
+    <string name="stream_modes_debug">Modes: %1$s (1 Wi-Fi, 2 wired, 4 Bluetooth)</string>
+    <string name="stream_fps_value">%1$d fps</string>
+    <string name="stream_wifi_sheet_body">The glasses join this network to push the stream. Use the same network as the receiver, or the phone hotspot.</string>
+    <string name="stream_network_name">Network name</string>
+    <string name="stream_wifi_password">Password (empty = open)</string>
+    <string name="stream_send_to_glasses">Send to glasses</string>
+    <string name="stream_saved_list">Saved list</string>
+    <string name="stream_live_badge">LIVE</string>
+    <string name="stream_receiver_waiting">Receiver on :1935. Waiting for the glasses…</string>
+    <string name="stream_choose_this_phone">Choose This phone to preview here</string>
+    <!-- r10: stream priority modes -->
+    <string name="stream_mode_auto">Auto</string>
+    <string name="stream_mode_fps">Frame rate</string>
+    <string name="stream_mode_quality">Quality</string>
+    <!-- r10: stream status line (GlassesController.streamStatus) -->
+    <string name="stream_status_enter_ssid">Enter the Wi-Fi name</string>
+    <string name="stream_status_sending_wifi">Sending Wi-Fi %1$s…</string>
+    <string name="stream_status_url_scheme">URL must start with rtmp:// or rtmps://</string>
+    <string name="stream_status_starting">Starting %1$s (res %2$d, %3$d fps, mode %4$d)…</string>
+    <string name="stream_status_stopping">Stopping…</string>
+</resources>

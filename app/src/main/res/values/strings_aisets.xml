@@ -1,0 +1,27 @@
+<resources>
+    <string name="aisets_title">Gemini settings</string>
+    <string name="aisets_section_account">Account</string>
+    <string name="aisets_api_key">API key</string>
+    <string name="aisets_api_key_hint">From aistudio.google.com. Stored on this phone only; sent only to Google.</string>
+    <string name="aisets_section_models">Models</string>
+    <string name="aisets_live_model">Live model (voice)</string>
+    <string name="aisets_photo_model">Photo model</string>
+    <string name="aisets_models_hint">Leave empty for the default. The photo model answers questions about what the glasses camera sees.</string>
+    <string name="aisets_section_answers">Answers</string>
+    <string name="aisets_voice">Voice</string>
+    <string name="aisets_default">Default</string>
+    <string name="aisets_answer_language">Answer language</string>
+    <string name="aisets_answer_language_ph">Same as the question</string>
+    <string name="aisets_custom_instructions">Custom instructions</string>
+    <string name="aisets_custom_instructions_ph">e.g. Keep answers to one sentence. I am vegetarian.</string>
+    <string name="aisets_custom_instructions_hint">Added to the built-in instructions, which handle the camera tools.</string>
+    <string name="aisets_save">Save</string>
+    <string name="aisets_section_history">History</string>
+    <string name="aisets_clear_history">Clear history</string>
+    <string name="aisets_turns_stored">%1$d of %2$d turns stored on this phone</string>
+    <string name="aisets_clear_history_title">Clear history?</string>
+    <string name="aisets_clear_history_body">Deletes all %1$d turns and their photos from this phone.</string>
+    <!-- r10: AiSettingsViewModel messages -->
+    <string name="aisets_msg_saved">Saved. Applies from the next wake-up</string>
+    <string name="aisets_msg_history_cleared">History cleared</string>
+</resources>

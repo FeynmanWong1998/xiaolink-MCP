@@ -2,6 +2,7 @@ package wtf.mahdi.glassesconnect
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
@@ -38,8 +39,18 @@ class MediaSync(context: Context) {
             .let { if (isAudio && !it.endsWith(".ogg", ignoreCase = true)) "$it.ogg" else it }
     }
 
+    private val appContext = context.applicationContext
+    private val wifiManager = appContext.getSystemService(WifiManager::class.java)
+
     private val manager = context.getSystemService(WifiP2pManager::class.java) ?: error("Wi-Fi Direct not supported")
     private val channel = manager.initialize(context, Looper.getMainLooper(), null)
+
+    /**
+     * Wi-Fi radio state before a group is created: Wi-Fi Direct cannot start a group while the
+     * radio is off (createGroup then fails with reason=0, which says nothing to the user).
+     * Unknown (service missing / permission denied) counts as on so the normal path is never blocked.
+     */
+    private fun wifiRadioOn(): Boolean = runCatching { wifiManager?.isWifiEnabled != false }.getOrDefault(true)
 
     private suspend fun action(block: (WifiP2pManager.ActionListener) -> Unit) = suspendCancellableCoroutine { c ->
         block(object : WifiP2pManager.ActionListener {
@@ -51,6 +62,7 @@ class MediaSync(context: Context) {
     suspend fun removeGroup() = runCatching { action { manager.removeGroup(channel, it) } }
 
     suspend fun createGroup(): Group {
+        if (!wifiRadioOn()) throw IllegalStateException(appContext.getString(R.string.gallery_sync_wifi_off))
         removeGroup()
         val chars = ('A'..'Z') + ('a'..'z') + ('0'..'9')
         val group = Group(

@@ -1,0 +1,8 @@
+<resources>
+    <string name="aiphoto_close">Close</string>
+    <string name="aiphoto_photo_deleted">Photo deleted</string>
+    <string name="aiphoto_save_to_gallery">Save to phone gallery</string>
+    <!-- r10: AiPhotoViewModel messages -->
+    <string name="aiphoto_msg_saved">Saved to the phone gallery</string>
+    <string name="aiphoto_msg_save_failed">Save failed: %1$s</string>
+</resources>

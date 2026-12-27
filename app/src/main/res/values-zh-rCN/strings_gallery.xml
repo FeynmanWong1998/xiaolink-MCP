@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图库页 -->
+    <string name="gallery_title">图库</string>
+    <string name="gallery_sync">同步</string>
+    <string name="gallery_photos_and_videos">照片和视频</string>
+    <string name="gallery_recordings">录音</string>
+    <string name="gallery_all">全部</string>
+    <string name="gallery_photos">照片</string>
+    <string name="gallery_videos">视频</string>
+    <string name="gallery_starting_sync">开始同步…</string>
+    <string name="gallery_new_on_glasses">眼镜上有 %1$d 个新文件</string>
+    <string name="gallery_wifi_direct">通过 Wi-Fi Direct 下载到本机</string>
+    <string name="gallery_sync_wifi_off">Wi-Fi 已关闭——请开启后重试</string>
+    <string name="gallery_permission_title">之前同步过但没显示？</string>
+    <string name="gallery_allow_media">允许访问媒体</string>
+    <string name="gallery_items_count">%1$d 项</string>
+    <string name="gallery_empty_title">还没有照片</string>
+    <string name="gallery_empty_body">用眼镜拍张照片，然后点「同步」把它复制到本机。</string>
+    <!-- 查看页 -->
+    <string name="gallery_close">关闭</string>
+    <string name="gallery_details">详情</string>
+    <string name="gallery_nothing_to_show">没有可显示的内容</string>
+    <string name="gallery_share">分享</string>
+    <string name="gallery_ask_gemini">询问 Gemini</string>
+    <string name="gallery_crop">裁剪</string>
+    <string name="gallery_open">打开</string>
+    <string name="gallery_crop_video">裁剪视频</string>
+    <string name="gallery_crop_photo">裁剪照片</string>
+    <string name="gallery_save_cropped_copy">保存裁剪副本</string>
+    <string name="gallery_crop_video_note">视频会重新编码，耗时与播放时长相近。</string>
+    <string name="gallery_still_on_glasses">还在眼镜上。这是小预览图；\n同步后会把完整文件复制到本机。</string>
+    <string name="gallery_ask_gemini_title">让 Gemini 看看这张照片</string>
+    <string name="gallery_add_gemini_key">请先在 Gemini 页添加 API 密钥。</string>
+    <string name="gallery_question_label">问题</string>
+    <string name="gallery_asking_gemini">正在询问 Gemini…</string>
+    <string name="gallery_ask">提问</string>
+    <!-- 裁剪面板 -->
+    <string name="gallery_off">关闭</string>
+    <string name="gallery_zoom">缩放</string>
+    <string name="gallery_shape">形状</string>
+    <string name="gallery_pick_zoom_shape">选择缩放或形状。</string>
+    <string name="gallery_output_size">输出 %1$d × %2$d 像素</string>
+    <string name="gallery_from_photo">（原图 %1$d × %2$d）</string>
+    <!-- 录音 -->
+    <string name="gallery_recording_on_glasses">眼镜正在录制</string>
+    <string name="gallery_stop">停止</string>
+    <string name="gallery_record_audio">录制音频</string>
+    <string name="gallery_record_audio_hint">在眼镜上双指手势，或在此开始</string>
+    <string name="gallery_start">开始</string>
+    <string name="gallery_pause">暂停</string>
+    <string name="gallery_play">播放</string>
+    <string name="gallery_on_glasses">在眼镜上</string>
+    <string name="gallery_no_recordings">还没有录音</string>
+    <string name="gallery_no_recordings_body">在眼镜上双指手势开始录音，然后点「同步」把它复制到本机。</string>
+    <!-- AGENT-BRIDGE: day labels, viewer meta, open-file snack -->
+    <string name="gallery_today">今天</string>
+    <string name="gallery_yesterday">昨天</string>
+    <string name="gallery_media_video">视频</string>
+    <string name="gallery_media_photo">照片</string>
+    <string name="gallery_meta_on_glasses">%1$s · 在眼镜上</string>
+    <string name="gallery_no_app_open">没有能打开此文件的应用</string>
+    <!-- r10: GalleryViewModel / Viewer 消息与默认值 -->
+    <string name="gal_msg_cropping_original_kept">正在裁剪…原文件会保留</string>
+    <string name="gallery_question_default">这张照片里有什么？</string>
+    <string name="gallery_msg_gemini_failed">Gemini 请求失败</string>
+    <string name="gallery_msg_cannot_decode">无法解码 %1$s</string>
+    <string name="gallery_crop_original">原始</string>
+    <!-- r10: 裁剪状态文本（GlassesController.cropMedia，源头即已本地化） -->
+    <string name="gallery_crop_cropping_name">正在裁剪 %1$s…</string>
+    <string name="gallery_crop_cropping_video">正在裁剪视频 %1$d%%</string>
+    <string name="gallery_crop_saved_copy">已保存裁剪副本（%1$s）</string>
+    <string name="gallery_crop_failed">裁剪失败：%1$s</string>
+    <string name="gallery_msg_unknown_error">未知错误</string>
+</resources>

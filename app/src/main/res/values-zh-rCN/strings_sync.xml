@@ -1,0 +1,22 @@
+<resources>
+    <!-- r10: 相册同步状态（SyncState），前缀 sync_ -->
+    <string name="sync_failed">失败：%1$s</string>
+    <string name="sync_needs_android10">需要 Android 10 及以上</string>
+    <string name="sync_p2p_unavailable">Wi-Fi Direct 不可用：%1$s</string>
+    <string name="sync_unknown_error">未知错误</string>
+    <string name="sync_creating_group">正在创建 Wi-Fi Direct 群组…</string>
+    <string name="sync_asking_join">正在请求眼镜加入…</string>
+    <string name="sync_listing">正在列出 %1$s 上的文件…</string>
+    <string name="sync_cleaning_up">正在清理 %1$d/%2$d：%3$s</string>
+    <string name="sync_downloading">正在下载 %1$d/%2$d：%3$s</string>
+    <string name="sync_downloading_mb">正在下载 %1$d/%2$d：%3$s %4$d/%5$d MB</string>
+    <string name="sync_cropping">正在裁剪 %1$d/%2$d：%3$s</string>
+    <string name="sync_cropping_pct">正在裁剪 %1$d/%2$d：%3$s %4$d%%</string>
+    <string name="sync_done">完成：已保存 %1$d 个，%2$d 个已在相册</string>
+    <string name="sync_done_skipped">完成：已保存 %1$d 个，%2$d 个已在相册，%3$d 个不支持已跳过</string>
+    <string name="sync_done_released">完成：已保存 %1$d 个，%2$d 个已在相册，已释放 %3$d 个</string>
+    <string name="sync_done_skipped_released">完成：已保存 %1$d 个，%2$d 个已在相册，%3$d 个不支持已跳过，已释放 %4$d 个</string>
+    <string name="sync_err_join_timeout">眼镜未加入（超时）</string>
+    <string name="sync_err_refused">眼镜拒绝加入：%1$s</string>
+    <string name="sync_err_code">代码 %1$d</string>
+</resources>

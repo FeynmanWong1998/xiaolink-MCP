@@ -1,0 +1,36 @@
+<resources>
+    <string name="translate_starting">Starting</string>
+    <string name="translate_starting_hint">Opening the glasses microphone and Gemini</string>
+    <string name="translate_translating">Translating</string>
+    <string name="translate_running_hint">Speech near the glasses is spoken in %1$s on the glasses speakers</string>
+    <string name="translate_reconnecting">Reconnecting</string>
+    <string name="translate_reconnecting_hint">Gemini connection dropped; reconnecting</string>
+    <string name="translate_idle_title">Live translation</string>
+    <string name="translate_no_key_hint">Add your Gemini API key in settings first.</string>
+    <string name="translate_not_connected_hint">Connect the glasses to start.</string>
+    <string name="translate_idle_hint">Hear what people around you say, translated into %1$s.</string>
+    <string name="translate_stop">Stop</string>
+    <string name="translate_start">Start</string>
+    <string name="translate_to">Translate to</string>
+    <!-- AGENT-BRIDGE: display labels for the 20 canonical translation target names -->
+    <string name="translate_lang_en">English</string>
+    <string name="translate_lang_da">Danish</string>
+    <string name="translate_lang_fa">Persian</string>
+    <string name="translate_lang_de">German</string>
+    <string name="translate_lang_fr">French</string>
+    <string name="translate_lang_es">Spanish</string>
+    <string name="translate_lang_it">Italian</string>
+    <string name="translate_lang_pt">Portuguese</string>
+    <string name="translate_lang_nl">Dutch</string>
+    <string name="translate_lang_sv">Swedish</string>
+    <string name="translate_lang_no">Norwegian</string>
+    <string name="translate_lang_ar">Arabic</string>
+    <string name="translate_lang_tr">Turkish</string>
+    <string name="translate_lang_ru">Russian</string>
+    <string name="translate_lang_uk">Ukrainian</string>
+    <string name="translate_lang_pl">Polish</string>
+    <string name="translate_lang_zh">Chinese</string>
+    <string name="translate_lang_ja">Japanese</string>
+    <string name="translate_lang_ko">Korean</string>
+    <string name="translate_lang_hi">Hindi</string>
+</resources>

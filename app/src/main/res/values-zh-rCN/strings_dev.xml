@@ -1,0 +1,18 @@
+<resources>
+    <string name="dev_title">开发者</string>
+    <string name="dev_copy_log">复制日志</string>
+    <string name="dev_clear_log">清空日志</string>
+    <string name="dev_tab_log">日志</string>
+    <string name="dev_tab_commands">命令</string>
+    <string name="dev_tab_roadmap">路线图</string>
+    <string name="dev_type_id">类型 %1$d / ID %2$d</string>
+    <string name="dev_run">运行</string>
+    <string name="dev_send">发送</string>
+    <string name="dev_last_response">最近响应</string>
+    <string name="dev_events">事件</string>
+    <string name="dev_untested">未测试</string>
+    <!-- r10: DeveloperViewModel 消息 -->
+    <string name="dev_msg_log_cleared">日志已清除</string>
+    <string name="dev_msg_sent">已发送 %1$s</string>
+    <string name="dev_msg_copied_lines">已复制 %1$d 行</string>
+</resources>

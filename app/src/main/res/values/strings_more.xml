@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- More screen -->
+    <string name="more_title">More</string>
+    <string name="more_section_glasses">Glasses</string>
+    <string name="more_glasses_settings">Glasses settings</string>
+    <string name="more_glasses_settings_sub">Camera, AI, audio, light</string>
+    <string name="more_live_stream">Live stream</string>
+    <string name="more_live_stream_sub">RTMP push, phone preview, Wi-Fi</string>
+    <string name="more_section_app">App</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_xiaomi_account">Xiaomi account %1$s</string>
+    <string name="more_key_saved">Key saved</string>
+    <string name="more_not_set_up">Not set up</string>
+    <string name="more_disconnect">Disconnect</string>
+    <string name="more_connect">Connect</string>
+    <string name="more_crop_on_sync">Crop on sync</string>
+    <string name="more_crop_on_sync_sub">Saves a cropped copy of new photos and videos</string>
+    <string name="more_off">Off</string>
+    <string name="more_gemini_sub">Key, models, voice, instructions</string>
+    <string name="more_gemini_no_key">API key not set</string>
+    <string name="more_agent_bridge_sub">MCP server, port, token, release</string>
+    <string name="more_section_developer">Developer</string>
+    <string name="more_log">Log</string>
+    <string name="more_log_sub">%1$d lines · copy or clear</string>
+    <string name="more_commands">Commands</string>
+    <string name="more_commands_sub">Raw protocol commands</string>
+    <string name="more_roadmap">Roadmap</string>
+    <string name="more_roadmap_sub">Done, untested and todo items</string>
+    <string name="more_version">XiaoLink %1$s · GPL-3.0</string>
+    <!-- Crop on sync sheet -->
+    <string name="more_save">Save</string>
+    <string name="more_crop_on_sync_note">The glasses camera has no zoom setting. This crops on the phone after each sync and keeps the original.</string>
+    <string name="more_crop_toggle">Crop new synced media</string>
+    <!-- r10: MoreViewModel messages -->
+    <string name="more_msg_crop_off">Crop on sync is off</string>
+    <string name="more_msg_crop_copy">New synced media gets a %1$s copy</string>
+    <string name="more_msg_disconnected">Disconnected</string>
+</resources>

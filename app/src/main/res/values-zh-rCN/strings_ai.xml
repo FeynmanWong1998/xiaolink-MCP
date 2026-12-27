@@ -1,0 +1,32 @@
+<resources>
+    <string name="ai_gemini_settings">Gemini 设置</string>
+    <string name="ai_history_empty">对话会显示在这里：你的提问、Gemini 的回答，以及它看过的照片。</string>
+    <string name="ai_not_set_up">尚未设置</string>
+    <string name="ai_not_set_up_hint">添加 Gemini API 密钥后即可在眼镜上使用 Gemini。</string>
+    <string name="ai_phase_listening">正在聆听</string>
+    <string name="ai_phase_listening_hint">眼镜麦克风正在向 Gemini 传输音频</string>
+    <string name="ai_phase_thinking">思考中</string>
+    <string name="ai_phase_thinking_hint">正在等待 Gemini；它可能会用眼镜拍一张照片</string>
+    <string name="ai_phase_speaking">正在播报</string>
+    <string name="ai_phase_speaking_hint">回答将通过眼镜扬声器播放</string>
+    <string name="ai_phase_ready">就绪</string>
+    <string name="ai_phase_ready_hint">轻触镜腿或说出唤醒词即可提问。</string>
+    <string name="ai_set_up">设置</string>
+    <string name="ai_stop">停止</string>
+    <string name="ai_open">打开</string>
+    <string name="ai_video_starting">正在启动视频对话</string>
+    <string name="ai_video_starting_hint">正在连接眼镜摄像头和 Gemini</string>
+    <string name="ai_video_waiting">等待视频</string>
+    <string name="ai_video_waiting_hint">接收端正在 :1935 端口监听</string>
+    <string name="ai_video_live">实时视频对话</string>
+    <string name="ai_video_live_hint">正以 1 FPS 向 Gemini 传输 · 已发送 %1$d 帧</string>
+    <string name="ai_video_reconnecting">正在重连</string>
+    <string name="ai_video_reconnecting_hint">Gemini 连接已断开，正在重连</string>
+    <string name="ai_video_idle_hint">免手持实时画面 + 与 Gemini 语音对话。</string>
+    <string name="ai_not_transcribed">（未转写）</string>
+    <string name="ai_photo_desc">Gemini 查看的照片</string>
+    <string name="ai_photo_saved">照片已保存 · 打开相册</string>
+    <!-- AGENT-BRIDGE: AI session day headers -->
+    <string name="ai_session_today">今天 %1$s</string>
+    <string name="ai_session_yesterday">昨天 %1$s</string>
+</resources>

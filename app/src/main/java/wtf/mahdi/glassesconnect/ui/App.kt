@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,13 +69,13 @@ import wtf.mahdi.glassesconnect.ui.settings.SettingsScreen
 import wtf.mahdi.glassesconnect.ui.stream.StreamScreen
 import wtf.mahdi.glassesconnect.ui.theme.Xiao
 
-private data class TabSpec(val route: Route.Tab, val label: String, val icon: Int, val iconOn: Int)
+private data class TabSpec(val route: Route.Tab, val label: Int, val icon: Int, val iconOn: Int)
 
 private val tabs = listOf(
-    TabSpec(Route.Device, "Device", R.drawable.ic_eyeglasses, R.drawable.ic_eyeglasses_fill),
-    TabSpec(Route.Gallery, "Gallery", R.drawable.ic_photo_library, R.drawable.ic_photo_library_fill),
-    TabSpec(Route.Ai, "Gemini", R.drawable.ic_auto_awesome, R.drawable.ic_auto_awesome_fill),
-    TabSpec(Route.More, "More", R.drawable.ic_menu, R.drawable.ic_menu),
+    TabSpec(Route.Device, R.string.app_tab_device, R.drawable.ic_eyeglasses, R.drawable.ic_eyeglasses_fill),
+    TabSpec(Route.Gallery, R.string.app_tab_gallery, R.drawable.ic_photo_library, R.drawable.ic_photo_library_fill),
+    TabSpec(Route.Ai, R.string.app_tab_gemini, R.drawable.ic_auto_awesome, R.drawable.ic_auto_awesome_fill),
+    TabSpec(Route.More, R.string.app_tab_more, R.drawable.ic_menu, R.drawable.ic_menu),
 )
 
 @Composable
@@ -116,6 +117,7 @@ fun XiaoApp(controller: GlassesController) {
                             entry<Route.Viewer> { ViewerScreen(it.key) }
                             entry<Route.AiPhoto> { AiPhotoScreen(it.path) }
                             entry<Route.AiSettings> { AiSettingsScreen() }
+                            entry<Route.Bridge> { wtf.mahdi.glassesconnect.ui.bridge.BridgeScreen() } // AGENT-BRIDGE: Agent Bridge (MCP) settings screen
                             entry<Route.VideoChat> { VideoChatScreen() }
                             entry<Route.Stream> { StreamScreen() }
                             entry<Route.Settings> { SettingsScreen() }
@@ -155,7 +157,7 @@ private fun BottomNav(current: Route.Tab, newMedia: Boolean, onSelect: (Route) -
                         XIcon(if (on) t.iconOn else t.icon, tint = if (on) c.accent else c.muted)
                         if (t.route == Route.Gallery && newMedia) Box(Modifier.align(Alignment.TopEnd).offset((-10).dp, 3.dp).size(8.dp).clip(CircleShape).background(c.rec))
                     }
-                    Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (on) c.text else c.muted)
+                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = if (on) c.text else c.muted)
                 }
             }
         }

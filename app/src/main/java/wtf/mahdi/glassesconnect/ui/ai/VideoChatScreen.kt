@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -118,9 +119,9 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     }
 
     fun start() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message(R.string.common_msg_connect_first)
         val ip = effectiveIp(state.value.phoneIps)
-        if (ip.isBlank()) return message("No phone IP address. Join Wi-Fi or turn on hotspot.")
+        if (ip.isBlank()) return message(R.string.video_no_ip)
         c.startVideoChat(ip)
     }
 
@@ -145,8 +146,8 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     fun closeWifiSheet() { showWifiSheet = false }
     fun editWifiSsid(v: String) = c.editStream { it.copy(ssid = v) }
     fun editWifiPassword(v: String) = c.editStream { it.copy(password = v) }
-    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message("Connect the glasses first") }
-    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message("Connect the glasses first") }
+    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message(R.string.common_msg_connect_first) }
+    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message(R.string.common_msg_connect_first) }
 
     fun effectiveIp(ips: List<Pair<String, String>>): String =
         selectedIp.takeIf { ip -> ip.isNotBlank() && ips.any { it.second == ip } }
@@ -224,16 +225,16 @@ private fun VideoChatContent(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        AppBar("Live video chat", onBack = onBack) {
+        AppBar(stringResource(R.string.video_title), onBack = onBack) {
             if (chat.active) {
                 val isPhone = chat.output == PcmPlayer.Output.PhoneSpeaker
                 XLink(
-                    text = if (isPhone) "Phone" else "Default",
+                    text = if (isPhone) stringResource(R.string.video_output_phone) else stringResource(R.string.video_output_default),
                     onClick = { onSelectOutput(if (isPhone) PcmPlayer.Output.Default else PcmPlayer.Output.PhoneSpeaker) },
                 )
             } else {
-                IconBtn(R.drawable.ic_refresh, "Refresh phone IP addresses", onRefreshIps)
-                IconBtn(R.drawable.ic_wifi, "Configure glasses Wi-Fi", onOpenWifiSheet)
+                IconBtn(R.drawable.ic_refresh, stringResource(R.string.video_refresh_ips), onRefreshIps)
+                IconBtn(R.drawable.ic_wifi, stringResource(R.string.video_configure_wifi), onOpenWifiSheet)
             }
         }
 
@@ -273,10 +274,10 @@ private fun VideoChatContent(
                 item(key = "empty") {
                     Text(
                         when (chat.phase) {
-                            VideoChatState.Phase.Live -> "Speak normally — Gemini sees your glasses view at 1 FPS."
-                            VideoChatState.Phase.WaitingVideo, VideoChatState.Phase.Starting -> "Waiting for the glasses camera stream…"
-                            VideoChatState.Phase.Reconnecting -> "Reconnecting to Gemini…"
-                            VideoChatState.Phase.Idle -> "Start a live video chat so Gemini sees what you see. Replies play on the phone speaker (glasses mute speakers while streaming; choose Default for earbuds)."
+                            VideoChatState.Phase.Live -> stringResource(R.string.video_empty_live)
+                            VideoChatState.Phase.WaitingVideo, VideoChatState.Phase.Starting -> stringResource(R.string.video_empty_waiting)
+                            VideoChatState.Phase.Reconnecting -> stringResource(R.string.video_empty_reconnecting)
+                            VideoChatState.Phase.Idle -> stringResource(R.string.video_empty_idle)
                         },
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                         style = MaterialTheme.typography.bodyMedium,
@@ -305,13 +306,13 @@ private fun VideoChatContent(
                     XTextField(
                         value = draftText,
                         onChange = onDraftChange,
-                        label = "Message",
+                        label = stringResource(R.string.video_message_label),
                         modifier = Modifier.weight(1f),
-                        placeholder = "Ask about what you see…",
+                        placeholder = stringResource(R.string.video_message_placeholder),
                         enabled = chat.phase == VideoChatState.Phase.Live,
                     )
                     XButton(
-                        text = "Send",
+                        text = stringResource(R.string.video_send),
                         onClick = onSendDraft,
                         enabled = chat.phase == VideoChatState.Phase.Live && draftText.isNotBlank(),
                     )
@@ -323,27 +324,27 @@ private fun VideoChatContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 XButton(
-                    text = if (chat.muted) "Muted" else "Mic",
+                    text = if (chat.muted) stringResource(R.string.video_muted) else stringResource(R.string.video_mic),
                     onClick = onToggleMute,
                     icon = if (chat.muted) R.drawable.ic_mic else R.drawable.ic_mic_fill,
                     tone = if (chat.muted) Tone.Stop else Tone.Ghost,
                 )
                 XButton(
-                    text = if (chat.echoGate) "Auto-mute" else "Barge-in",
+                    text = if (chat.echoGate) stringResource(R.string.video_auto_mute) else stringResource(R.string.video_barge_in),
                     onClick = onToggleEchoGate,
                     tone = Tone.Ghost,
                     modifier = Modifier.weight(1f),
                 )
                 if (chat.active) {
                     XButton(
-                        text = "Stop",
+                        text = stringResource(R.string.video_stop),
                         onClick = onStop,
                         icon = R.drawable.ic_stop_fill,
                         tone = Tone.Stop,
                     )
                 } else {
                     XButton(
-                        text = "Start",
+                        text = stringResource(R.string.video_start),
                         onClick = onStart,
                         icon = R.drawable.ic_videocam_fill,
                         enabled = ui.connected && ui.hasKey && selectedIp.isNotBlank(),
@@ -354,18 +355,18 @@ private fun VideoChatContent(
     }
 
     if (showWifiSheet) {
-        XSheet(onCloseWifiSheet, "Glasses Wi-Fi") {
+        XSheet(onCloseWifiSheet, stringResource(R.string.video_glasses_wifi)) {
             Text(
-                "The glasses join this network to stream video to your phone. Use the same Wi-Fi as your phone, or your phone's hotspot.",
+                stringResource(R.string.video_wifi_sheet_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
-            XTextField(ui.wifiSsid, onEditWifiSsid, "Network name")
-            XTextField(ui.wifiPassword, onEditWifiPassword, "Password (empty = open)", password = true)
+            XTextField(ui.wifiSsid, onEditWifiSsid, stringResource(R.string.video_network_name))
+            XTextField(ui.wifiPassword, onEditWifiPassword, stringResource(R.string.video_password), password = true)
             if (ui.wifiStatus.isNotEmpty()) Text(ui.wifiStatus, style = MaterialTheme.typography.bodySmall, color = c.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                XButton("Send to glasses", onSendWifi, Modifier.weight(1f))
-                XButton("Saved list", onWifiList, tone = Tone.Ghost)
+                XButton(stringResource(R.string.video_wifi_send), onSendWifi, Modifier.weight(1f))
+                XButton(stringResource(R.string.video_wifi_saved_list), onWifiList, tone = Tone.Ghost)
             }
         }
     }
@@ -399,18 +400,18 @@ private fun VideoPreviewCard(chat: VideoChatState, preview: PreviewState, onSurf
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (chat.phase == VideoChatState.Phase.Live || preview.client != null) {
-                Pill("LIVE", fg = Color.White, bg = c.rec)
-                Pill("1 FPS", fg = Color.White, bg = Color.Black.copy(alpha = 0.55f))
+                Pill(stringResource(R.string.video_badge_live), fg = Color.White, bg = c.rec)
+                Pill(stringResource(R.string.video_fps, 1), fg = Color.White, bg = Color.Black.copy(alpha = 0.55f))
             }
             if (chat.speaking) {
-                Pill("Speaking", icon = R.drawable.ic_graphic_eq, fg = c.onAccent, bg = c.accent)
+                Pill(stringResource(R.string.video_speaking), icon = R.drawable.ic_graphic_eq, fg = c.onAccent, bg = c.accent)
             }
         }
         val stats = listOfNotNull(
             preview.codec,
             if (preview.width > 0) "${preview.width}×${preview.height}" else null,
-            if (preview.client != null) "${preview.fps} fps" else null,
-            if (chat.framesSent > 0) "${chat.framesSent} frames" else null,
+            if (preview.client != null) stringResource(R.string.video_fps, preview.fps) else null,
+            if (chat.framesSent > 0) stringResource(R.string.video_frames, chat.framesSent) else null,
         ).joinToString(" · ")
         if (stats.isNotEmpty()) {
             Text(
@@ -423,11 +424,11 @@ private fun VideoPreviewCard(chat: VideoChatState, preview: PreviewState, onSurf
         }
         if (preview.client == null) {
             val statusText = when (chat.phase) {
-                VideoChatState.Phase.Starting -> "Starting RTMP receiver and Gemini…"
-                VideoChatState.Phase.WaitingVideo -> "Receiver ready on :1935. Waiting for glasses camera…"
-                VideoChatState.Phase.Reconnecting -> "Reconnecting to Gemini…"
-                VideoChatState.Phase.Live -> "Camera stream connected"
-                VideoChatState.Phase.Idle -> "Wear the glasses and tap Start to begin"
+                VideoChatState.Phase.Starting -> stringResource(R.string.video_status_starting)
+                VideoChatState.Phase.WaitingVideo -> stringResource(R.string.video_status_waiting)
+                VideoChatState.Phase.Reconnecting -> stringResource(R.string.video_empty_reconnecting)
+                VideoChatState.Phase.Live -> stringResource(R.string.video_status_connected)
+                VideoChatState.Phase.Idle -> stringResource(R.string.video_status_idle)
             }
             Text(
                 statusText,
@@ -460,18 +461,18 @@ private fun PreflightBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Set your Gemini API key first.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.warn)
-                    XLink("Settings", onOpenAiSettings)
+                    Text(stringResource(R.string.video_no_key), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.warn)
+                    XLink(stringResource(R.string.video_settings), onOpenAiSettings)
                 }
             }
         }
         Segmented(
-            options = listOf("Phone speaker", "Default / Headset"),
+            options = listOf(stringResource(R.string.video_output_phone_speaker), stringResource(R.string.video_output_default_headset)),
             selected = outputs.indexOf(ui.chat.output).coerceAtLeast(0),
             onSelect = { onSelectOutput(outputs[it]) },
         )
         if (ui.phoneIps.isEmpty()) {
-            Text("No phone network IP found. Join Wi-Fi or turn on mobile hotspot.", style = MaterialTheme.typography.bodySmall, color = c.warn)
+            Text(stringResource(R.string.video_no_ip), style = MaterialTheme.typography.bodySmall, color = c.warn)
         } else {
             val idx = ui.phoneIps.indexOfFirst { it.second == selectedIp }.coerceAtLeast(0)
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -481,12 +482,12 @@ private fun PreflightBanner(
         ListGroup {
             row {
                 ListRow(
-                    title = "Glasses Wi-Fi",
-                    subtitle = ui.wifiSsid.ifEmpty { "Not configured — tap to send Wi-Fi to glasses" } +
+                    title = stringResource(R.string.video_glasses_wifi),
+                    subtitle = ui.wifiSsid.ifEmpty { stringResource(R.string.video_wifi_not_configured) } +
                         if (ui.wifiStatus.isNotEmpty()) " · ${ui.wifiStatus}" else "",
                     icon = R.drawable.ic_wifi,
                     onClick = onOpenWifiSheet,
-                    trailing = { XLink("Stream", onOpenStream) },
+                    trailing = { XLink(stringResource(R.string.video_stream), onOpenStream) },
                 )
             }
         }
@@ -500,7 +501,7 @@ private fun TranscriptItem(line: VideoChatState.Line) {
         if (line.heard.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (line.typed) {
-                    Text("Typed", style = MaterialTheme.typography.labelSmall, color = c.accent)
+                    Text(stringResource(R.string.video_typed), style = MaterialTheme.typography.labelSmall, color = c.accent)
                 }
                 Text(line.heard, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
