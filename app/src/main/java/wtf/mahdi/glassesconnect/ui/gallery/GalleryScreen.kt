@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import wtf.mahdi.glassesconnect.R
+import wtf.mahdi.glassesconnect.protocol.syncStateText
 import wtf.mahdi.glassesconnect.ui.CollectMessages
 import wtf.mahdi.glassesconnect.ui.LocalController
 import wtf.mahdi.glassesconnect.ui.LocalNav
@@ -96,7 +97,7 @@ fun GalleryScreen() {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(st.syncStatus.ifEmpty { stringResource(R.string.gallery_starting_sync) }, style = MaterialTheme.typography.bodyMedium)
+                            Text(syncStateText(st.syncStatus) ?: stringResource(R.string.gallery_starting_sync), style = MaterialTheme.typography.bodyMedium)
                             LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
                         }
                         st.pending > 0 -> Row(

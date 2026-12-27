@@ -328,10 +328,15 @@ fun ChoiceSheet(title: String, options: List<Pair<Long, String>>, selected: Long
         }
     }
 
-/** "Video duration (override)" -> ("Video duration", "override"). */
+/** "Video duration (override)" -> ("Video duration", "override"); also splits full-width "（…）" notes. */
 fun splitNote(label: String): Pair<String, String?> {
-    val i = label.indexOf(" (")
-    return if (i > 0 && label.endsWith(")")) label.substring(0, i) to label.substring(i + 2, label.length - 1) else label to null
+    val ascii = label.indexOf(" (")
+    val i = if (ascii > 0) ascii else label.indexOf("（")
+    if (i <= 0) return label to null
+    val full = label[i] == '（'
+    val close = if (full) '）' else ')'
+    if (!label.endsWith(close)) return label to null
+    return label.substring(0, i) to label.substring(i + if (full) 1 else 2, label.length - 1)
 }
 
 /** Standard vertical screen padding + spacing for scrolling content. */

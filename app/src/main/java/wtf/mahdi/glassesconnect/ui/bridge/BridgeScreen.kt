@@ -39,6 +39,8 @@ import wtf.mahdi.glassesconnect.GlassesController
 import wtf.mahdi.glassesconnect.R
 import wtf.mahdi.glassesconnect.agentbridge.AgentBridge
 import wtf.mahdi.glassesconnect.agentbridge.BridgeSettings
+import wtf.mahdi.glassesconnect.protocol.SyncState
+import wtf.mahdi.glassesconnect.protocol.formatSyncState
 import wtf.mahdi.glassesconnect.ui.LocalNav
 import wtf.mahdi.glassesconnect.ui.components.AppBar
 import wtf.mahdi.glassesconnect.ui.components.IconBtn
@@ -79,6 +81,7 @@ fun BridgeScreen() {
     val state = remember(tick) { AgentBridge.snapshot(context) }
     val lanIps = remember(tick) { AgentBridge.lanIpv4() }
     val activePort = if (state.running) state.boundPort else state.port
+    val tokenCopyLabel = stringResource(R.string.bridge_msg_token_label)
 
     var portText by rememberSaveable(state.port) { mutableStateOf(state.port.toString()) }
     var reveal by rememberSaveable { mutableStateOf(false) }
@@ -103,11 +106,11 @@ fun BridgeScreen() {
 
     val copy: (String, String) -> Unit = { label, value ->
         clipboard.setText(AnnotatedString(value))
-        snack("Copied $label")
+        snack(context.getString(R.string.bridge_msg_copied, label))
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Agent Bridge (MCP)", onBack = nav::back) {
+        AppBar(stringResource(R.string.bridge_title), onBack = nav::back) {
             IconBtn(R.drawable.ic_refresh, stringResource(R.string.bridge_refresh), refresh)
         }
         Column(
@@ -118,14 +121,14 @@ fun BridgeScreen() {
             ListGroup {
                 row {
                     SwitchRow(
-                        "Agent Bridge",
+                        stringResource(R.string.bridge_name),
                         if (state.enabled) stringResource(R.string.bridge_server_on) else stringResource(R.string.bridge_off),
                         checked = state.enabled,
                         onChange = { on ->
                             settings.enabled = on
                             if (on) AgentBridge.start(context) else AgentBridge.stop()
                             refresh()
-                            snack(if (on) "Agent Bridge enabled" else "Agent Bridge disabled")
+                            snack(context.getString(if (on) R.string.bridge_msg_enabled else R.string.bridge_msg_disabled))
                         },
                     )
                 }
@@ -191,7 +194,7 @@ fun BridgeScreen() {
             XButton(stringResource(R.string.bridge_apply_port), {
                 val port = portText.trim().toIntOrNull()
                 if (port == null || port !in 1024..65535) {
-                    snack("Port must be 1024-65535")
+                    snack(context.getString(R.string.bridge_msg_port_range))
                 } else {
                     settings.port = port
                     val wasRunning = AgentBridge.running
@@ -200,9 +203,9 @@ fun BridgeScreen() {
                     refresh()
                     snack(
                         when {
-                            after.running -> "Restarted on port ${after.boundPort}"
-                            wasRunning -> "Restart failed: ${after.error ?: "unknown error"}"
-                            else -> "Port saved ($port)"
+                            after.running -> context.getString(R.string.bridge_msg_restarted, after.boundPort)
+                            wasRunning -> context.getString(R.string.bridge_msg_restart_failed, after.error ?: context.getString(R.string.bridge_msg_unknown_error))
+                            else -> context.getString(R.string.bridge_msg_port_saved, port)
                         },
                     )
                 }
@@ -213,10 +216,10 @@ fun BridgeScreen() {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            if (reveal) state.token else maskToken(state.token),
+                            if (reveal) state.token else maskToken(state.token, stringResource(R.string.bridge_msg_no_token)),
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace, color = c.text,
                         )
-                        IconBtn(R.drawable.ic_content_copy, stringResource(R.string.bridge_copy_token), { copy("token", state.token) })
+                        IconBtn(R.drawable.ic_content_copy, stringResource(R.string.bridge_copy_token), { copy(tokenCopyLabel, state.token) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         XLink(if (reveal) stringResource(R.string.bridge_hide) else stringResource(R.string.bridge_reveal), { reveal = !reveal })
@@ -243,7 +246,7 @@ fun BridgeScreen() {
                             autoClean = on
                             settings.autoRelease = on
                             refresh()
-                            snack(if (on) "Auto-clean on" else "Auto-clean off")
+                            snack(context.getString(if (on) R.string.bridge_msg_auto_clean_on else R.string.bridge_msg_auto_clean_off))
                         },
                     )
                 }
@@ -264,11 +267,12 @@ fun BridgeScreen() {
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
             // AGENT-BRIDGE (r9): progress is the shared syncStatus; the last line ends with "released N".
-            if ((glasses.syncing || cleanRequested) && glasses.syncStatus.isNotEmpty()) {
-                Text(
-                    glasses.syncStatus,
+            if ((glasses.syncing || cleanRequested) && glasses.syncStatus != SyncState.Idle) {
+                val syncText = formatSyncState(context, glasses.syncStatus)
+                if (syncText != null) Text(
+                    syncText,
                     Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall,
-                    color = if (glasses.syncStatus.startsWith("Failed")) c.rec else c.muted,
+                    color = if (glasses.syncStatus is SyncState.Failed) c.rec else c.muted,
                 )
             }
 
@@ -285,7 +289,7 @@ fun BridgeScreen() {
                     voiceAssistant = if (index == 0) BridgeSettings.VOICE_AGENT else BridgeSettings.VOICE_GEMINI
                     settings.voiceAssistant = voiceAssistant
                     refresh()
-                    snack(if (index == 0) "Voice assistant: Agent" else "Voice assistant: Gemini")
+                    snack(context.getString(if (index == 0) R.string.bridge_msg_voice_agent else R.string.bridge_msg_voice_gemini))
                 },
             )
             Text(
@@ -327,7 +331,7 @@ fun BridgeScreen() {
                                 voiceChain = on
                                 settings.voiceChain = on
                                 refresh()
-                                snack(if (on) "Chain capture on" else "Chain capture off")
+                                snack(context.getString(if (on) R.string.bridge_msg_chain_on else R.string.bridge_msg_chain_off))
                             },
                         )
                     }
@@ -354,17 +358,17 @@ fun BridgeScreen() {
                     val seconds = maxSecondsText.trim().toIntOrNull()
                     val threshold = thresholdText.trim().toDoubleOrNull()
                     if (ms == null || ms < 200) {
-                        snack("Silence must be 200 ms or more")
+                        snack(context.getString(R.string.bridge_msg_silence_min))
                     } else if (seconds == null || seconds !in 1..600) {
-                        snack("Max length must be 1-600 s")
+                        snack(context.getString(R.string.bridge_msg_max_length))
                     } else if (threshold == null || !threshold.isFinite() || threshold <= 0.0) {
-                        snack("Voice threshold must be greater than 0")
+                        snack(context.getString(R.string.bridge_msg_threshold))
                     } else {
                         settings.voiceSilenceMs = ms
                         settings.voiceMaxSeconds = seconds
                         settings.voiceRmsThreshold = threshold
                         refresh()
-                        snack("Voice timing saved")
+                        snack(context.getString(R.string.bridge_msg_timing_saved))
                     }
                 }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
             }
@@ -389,15 +393,15 @@ fun BridgeScreen() {
             confirmRegen = false
             reveal = false
             refresh()
-            snack(if (wasRunning) "New token generated; server restarted" else "New token generated")
+            snack(context.getString(if (wasRunning) R.string.bridge_msg_token_generated_restarted else R.string.bridge_msg_token_generated))
         }, Modifier.fillMaxWidth(), tone = Tone.Stop, big = true)
         XLink(stringResource(R.string.bridge_cancel), { confirmRegen = false })
     }
 }
 
 /** First 4 + last 4 characters, the middle masked. */
-private fun maskToken(token: String): String = when {
-    token.isEmpty() -> "(no token)"
+private fun maskToken(token: String, empty: String): String = when {
+    token.isEmpty() -> empty
     token.length <= 8 -> "•".repeat(token.length)
     else -> token.take(4) + "•".repeat(8) + token.takeLast(4)
 }

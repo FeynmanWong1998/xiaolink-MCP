@@ -60,4 +60,16 @@
     <string name="gallery_media_photo">Photo</string>
     <string name="gallery_meta_on_glasses">%1$s · on the glasses</string>
     <string name="gallery_no_app_open">No app can open this file</string>
+    <!-- r10: GalleryViewModel / Viewer messages and defaults -->
+    <string name="gal_msg_cropping_original_kept">Cropping… the original is kept</string>
+    <string name="gallery_question_default">What is in this photo?</string>
+    <string name="gallery_msg_gemini_failed">Gemini request failed</string>
+    <string name="gallery_msg_cannot_decode">Cannot decode %1$s</string>
+    <string name="gallery_crop_original">Original</string>
+    <!-- r10: crop status text (GlassesController.cropMedia, already localized at source) -->
+    <string name="gallery_crop_cropping_name">Cropping %1$s…</string>
+    <string name="gallery_crop_cropping_video">Cropping video %1$d%%</string>
+    <string name="gallery_crop_saved_copy">Saved cropped copy (%1$s)</string>
+    <string name="gallery_crop_failed">Crop failed: %1$s</string>
+    <string name="gallery_msg_unknown_error">unknown error</string>
 </resources>

@@ -11,4 +11,8 @@
     <string name="dev_last_response">最近响应</string>
     <string name="dev_events">事件</string>
     <string name="dev_untested">未测试</string>
+    <!-- r10: DeveloperViewModel 消息 -->
+    <string name="dev_msg_log_cleared">日志已清除</string>
+    <string name="dev_msg_sent">已发送 %1$s</string>
+    <string name="dev_msg_copied_lines">已复制 %1$d 行</string>
 </resources>

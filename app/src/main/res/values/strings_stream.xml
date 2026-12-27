@@ -22,4 +22,14 @@
     <string name="stream_live_badge">LIVE</string>
     <string name="stream_receiver_waiting">Receiver on :1935. Waiting for the glasses…</string>
     <string name="stream_choose_this_phone">Choose This phone to preview here</string>
+    <!-- r10: stream priority modes -->
+    <string name="stream_mode_auto">Auto</string>
+    <string name="stream_mode_fps">Frame rate</string>
+    <string name="stream_mode_quality">Quality</string>
+    <!-- r10: stream status line (GlassesController.streamStatus) -->
+    <string name="stream_status_enter_ssid">Enter the Wi-Fi name</string>
+    <string name="stream_status_sending_wifi">Sending Wi-Fi %1$s…</string>
+    <string name="stream_status_url_scheme">URL must start with rtmp:// or rtmps://</string>
+    <string name="stream_status_starting">Starting %1$s (res %2$d, %3$d fps, mode %4$d)…</string>
+    <string name="stream_status_stopping">Stopping…</string>
 </resources>

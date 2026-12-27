@@ -256,7 +256,8 @@ private fun androidx.compose.foundation.layout.RowScope.ViewerAction(label: Stri
 @Composable
 private fun AskSheet(vm: ViewerViewModel, item: GalleryItem.Phone, onDismiss: () -> Unit) {
     val c = Xiao.colors
-    var question by rememberSaveable { mutableStateOf("What is in this photo?") }
+    val defaultQuestion = stringResource(R.string.gallery_question_default)
+    var question by rememberSaveable { mutableStateOf(defaultQuestion) }
     val answer by vm.answer.collectAsStateWithLifecycle()
     XSheet(onDismiss, stringResource(R.string.gallery_ask_gemini_title)) {
         if (!vm.hasKey) Text(stringResource(R.string.gallery_add_gemini_key), color = c.rec, style = MaterialTheme.typography.bodyMedium)

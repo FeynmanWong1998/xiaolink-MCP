@@ -27,6 +27,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import wtf.mahdi.glassesconnect.GlassesController
 import wtf.mahdi.glassesconnect.protocol.GlassesCommands
+import wtf.mahdi.glassesconnect.protocol.formatSyncState
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.Inet4Address
@@ -798,7 +799,7 @@ object AgentBridge {
             "recordingSince" to (ui.recordingSince?.let { num(it) } ?: Json.Null),
             "audioSince" to (ui.audioSince?.let { num(it) } ?: Json.Null),
             "syncing" to Json.Bool(ui.syncing),
-            "syncStatus" to Json.Str(ui.syncStatus),
+            "syncStatus" to Json.Str(formatSyncState(controller.appContext, ui.syncStatus).orEmpty()),
         )
     }
 

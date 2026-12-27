@@ -53,4 +53,29 @@
     <!-- AGENT-BRIDGE (r9): 「立即清理」— 一次同步，同时删除眼镜上已有手机验证副本的文件 -->
     <string name="bridge_clean_now">立即清理</string>
     <string name="bridge_clean_now_sub">同步并删除眼镜上已有手机验证副本的文件；未同步的原件不动。</string>
+    <!-- r10: BridgeScreen 标题/名称与 snack 消息 -->
+    <string name="bridge_title">Agent Bridge（MCP）</string>
+    <string name="bridge_name">Agent Bridge</string>
+    <string name="bridge_msg_token_label">令牌</string>
+    <string name="bridge_msg_copied">已复制 %1$s</string>
+    <string name="bridge_msg_enabled">Agent Bridge 已启用</string>
+    <string name="bridge_msg_disabled">Agent Bridge 已停用</string>
+    <string name="bridge_msg_port_range">端口必须在 1024-65535 之间</string>
+    <string name="bridge_msg_restarted">已在端口 %1$d 上重启</string>
+    <string name="bridge_msg_restart_failed">重启失败：%1$s</string>
+    <string name="bridge_msg_unknown_error">未知错误</string>
+    <string name="bridge_msg_port_saved">已保存端口（%1$d）</string>
+    <string name="bridge_msg_auto_clean_on">自动清理已开启</string>
+    <string name="bridge_msg_auto_clean_off">自动清理已关闭</string>
+    <string name="bridge_msg_voice_agent">语音助手：Agent</string>
+    <string name="bridge_msg_voice_gemini">语音助手：Gemini</string>
+    <string name="bridge_msg_chain_on">链路采集已开启</string>
+    <string name="bridge_msg_chain_off">链路采集已关闭</string>
+    <string name="bridge_msg_silence_min">静音阈值不能小于 200 毫秒</string>
+    <string name="bridge_msg_max_length">最长时长必须在 1-600 秒之间</string>
+    <string name="bridge_msg_threshold">语音阈值必须大于 0</string>
+    <string name="bridge_msg_timing_saved">语音参数已保存</string>
+    <string name="bridge_msg_token_generated_restarted">已生成新令牌，服务器已重启</string>
+    <string name="bridge_msg_token_generated">已生成新令牌</string>
+    <string name="bridge_msg_no_token">（无令牌）</string>
 </resources>

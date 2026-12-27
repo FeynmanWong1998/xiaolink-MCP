@@ -45,4 +45,25 @@
     <string name="onboard_pairing_code">Pairing code: %1$s</string>
     <string name="onboard_bind">Bind</string>
     <string name="onboard_cancel">Cancel</string>
+    <!-- r10: cloud / bind status line (GlassesController) -->
+    <string name="onboard_cloud_error">Error: %1$s</string>
+    <string name="onboard_cloud_signing_in">Signing in…</string>
+    <string name="onboard_cloud_need_code">Verification needed: send a code</string>
+    <string name="onboard_cloud_sending_code">Sending code…</string>
+    <string name="onboard_cloud_code_sent_email">Code sent by e-mail</string>
+    <string name="onboard_cloud_code_sent_sms">Code sent by SMS</string>
+    <string name="onboard_cloud_verifying">Verifying…</string>
+    <string name="onboard_cloud_signed_out">Signed out</string>
+    <string name="onboard_cloud_signed_in_loading">Signed in as %1$s. Loading devices…</string>
+    <string name="onboard_cloud_no_devices">Signed in as %1$s. No glasses bound to this account (use Fresh bind below).</string>
+    <string name="onboard_cloud_pick_device">Signed in as %1$s. Tap a device to use its key.</string>
+    <string name="onboard_bind_need_signin">Sign in to Xiaomi cloud first</string>
+    <string name="onboard_bind_need_mac">Select the glasses MAC first</string>
+    <string name="onboard_bind_connecting">Connecting in bind mode…</string>
+    <string name="onboard_bind_bound_fetching">Bound (did %1$s). Fetching key…</string>
+    <string name="onboard_bind_no_key">Bound, but no key in device list yet. Fetch key again later.</string>
+    <string name="onboard_bind_bound_connecting">Bound. Connecting with the new key…</string>
+    <string name="onboard_bind_failed">Failed: %1$s</string>
+    <string name="onboard_bind_failed_no_session">Failed: no bind-mode session (%1$s)</string>
+    <string name="onboard_bind_cancelled">Cancelled</string>
 </resources>

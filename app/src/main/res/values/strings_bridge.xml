@@ -53,4 +53,29 @@
     <!-- AGENT-BRIDGE (r9): "Clean up now" — one sync that also deletes files with a phone-verified copy from the glasses -->
     <string name="bridge_clean_now">Clean up now</string>
     <string name="bridge_clean_now_sub">Sync, then delete files on the glasses that already have a phone-verified copy. Unsynced originals are left alone.</string>
+    <!-- r10: BridgeScreen title/name and snack messages -->
+    <string name="bridge_title">Agent Bridge (MCP)</string>
+    <string name="bridge_name">Agent Bridge</string>
+    <string name="bridge_msg_token_label">token</string>
+    <string name="bridge_msg_copied">Copied %1$s</string>
+    <string name="bridge_msg_enabled">Agent Bridge enabled</string>
+    <string name="bridge_msg_disabled">Agent Bridge disabled</string>
+    <string name="bridge_msg_port_range">Port must be 1024-65535</string>
+    <string name="bridge_msg_restarted">Restarted on port %1$d</string>
+    <string name="bridge_msg_restart_failed">Restart failed: %1$s</string>
+    <string name="bridge_msg_unknown_error">unknown error</string>
+    <string name="bridge_msg_port_saved">Port saved (%1$d)</string>
+    <string name="bridge_msg_auto_clean_on">Auto-clean on</string>
+    <string name="bridge_msg_auto_clean_off">Auto-clean off</string>
+    <string name="bridge_msg_voice_agent">Voice assistant: Agent</string>
+    <string name="bridge_msg_voice_gemini">Voice assistant: Gemini</string>
+    <string name="bridge_msg_chain_on">Chain capture on</string>
+    <string name="bridge_msg_chain_off">Chain capture off</string>
+    <string name="bridge_msg_silence_min">Silence must be 200 ms or more</string>
+    <string name="bridge_msg_max_length">Max length must be 1-600 s</string>
+    <string name="bridge_msg_threshold">Voice threshold must be greater than 0</string>
+    <string name="bridge_msg_timing_saved">Voice timing saved</string>
+    <string name="bridge_msg_token_generated_restarted">New token generated; server restarted</string>
+    <string name="bridge_msg_token_generated">New token generated</string>
+    <string name="bridge_msg_no_token">(no token)</string>
 </resources>

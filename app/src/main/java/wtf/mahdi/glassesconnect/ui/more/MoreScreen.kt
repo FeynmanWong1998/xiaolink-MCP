@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import wtf.mahdi.glassesconnect.ui.gallery.CropSheet
 import wtf.mahdi.glassesconnect.GlassesController
 import wtf.mahdi.glassesconnect.R
 import wtf.mahdi.glassesconnect.ui.CollectMessages
+import wtf.mahdi.glassesconnect.ui.connectionStateText
 import wtf.mahdi.glassesconnect.ui.ControllerViewModel
 import wtf.mahdi.glassesconnect.ui.LocalController
 import wtf.mahdi.glassesconnect.ui.LocalNav
@@ -46,9 +48,9 @@ class MoreViewModel(c: GlassesController) : ControllerViewModel(c) {
     }
     fun setCropOnSync(spec: CropSpec?) {
         c.setCropOnSync(spec)
-        message(if (spec == null) "Crop on sync is off" else "New synced media gets a ${spec.label} copy")
+        if (spec == null) message(R.string.more_msg_crop_off) else message(R.string.more_msg_crop_copy, spec.label)
     }
-    fun toggleConnection() = if (state.value.ready || state.value.connecting) { c.disconnect(); message("Disconnected") } else c.connect()
+    fun toggleConnection() = if (state.value.ready || state.value.connecting) { c.disconnect(); message(R.string.more_msg_disconnected) } else c.connect()
 }
 
 @Composable
@@ -59,6 +61,7 @@ fun MoreScreen() {
     val st by vm.state.collectAsStateWithLifecycle()
     val nav = LocalNav.current
     var cropSheet by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
         AppBar(stringResource(R.string.more_title))
@@ -75,7 +78,7 @@ fun MoreScreen() {
                         R.drawable.ic_link, onClick = { nav.go(Route.Onboarding()) })
                 }
                 row {
-                    ListRow(if (st.ready || st.connecting) stringResource(R.string.more_disconnect) else stringResource(R.string.more_connect), st.state, R.drawable.ic_bluetooth,
+                    ListRow(if (st.ready || st.connecting) stringResource(R.string.more_disconnect) else stringResource(R.string.more_connect), connectionStateText(context, st.state), R.drawable.ic_bluetooth,
                         enabled = st.hasToken, onClick = vm::toggleConnection, trailing = {})
                 }
                 row {
@@ -83,7 +86,7 @@ fun MoreScreen() {
                         value = st.cropOnSync?.label ?: stringResource(R.string.more_off), onClick = { cropSheet = true })
                 }
                 row { ListRow("Gemini", if (st.hasKey) stringResource(R.string.more_gemini_sub) else stringResource(R.string.more_gemini_no_key), R.drawable.ic_auto_awesome, onClick = { nav.go(Route.AiSettings) }) }
-                row { ListRow("Agent Bridge", stringResource(R.string.more_agent_bridge_sub), R.drawable.ic_data_object, onClick = { nav.go(Route.Bridge) }) } // AGENT-BRIDGE: Agent Bridge (MCP) settings
+                row { ListRow(stringResource(R.string.bridge_name), stringResource(R.string.more_agent_bridge_sub), R.drawable.ic_data_object, onClick = { nav.go(Route.Bridge) }) } // AGENT-BRIDGE: Agent Bridge (MCP) settings
             }
             SectionLabel(stringResource(R.string.more_section_developer))
             ListGroup {

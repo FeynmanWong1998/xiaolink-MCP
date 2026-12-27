@@ -1,90 +1,96 @@
 package wtf.mahdi.glassesconnect.protocol
 
+import androidx.annotation.StringRes
+import wtf.mahdi.glassesconnect.R
+
 /**
  * SystemProtos.SystemSetting: read with System id 14 (f34 Request {items bitmask}), reply and write (id 15) carry System f35.
  * Value meanings from the official settings UI (MiWearSettingFragment, GestureSettingFragment, *DialogKt).
  * Numbers without labels (gestures, wear, eye tracking, ...) are never set by the official app; meanings unknown.
  * Edits are applied to the raw bytes read from the glasses, so unknown fields survive a write.
+ *
+ * r10: labels, group titles and choice option labels are string resource ids (resolved by the UI layer);
+ * the protocol values (field paths, numeric choices) are unchanged.
  */
 object GlassesSettings {
     sealed interface Kind
     data object Bool : Kind
     data class Number(val min: Long = 0, val max: Long = 255) : Kind
-    data class Choice(val options: Map<Long, String>) : Kind
+    data class Choice(val options: Map<Long, Int>) : Kind
 
-    /** [path] is relative to the group message; [signed] marks int32 fields. */
-    data class Item(val path: List<Int>, val label: String, val kind: Kind, val signed: Boolean = false)
-    data class Group(val field: Int, val bit: Int, val title: String, val items: List<Item>)
+    /** [path] is relative to the group message; [signed] marks int32 fields; [readOnly] shows the item without editing. */
+    data class Item(val path: List<Int>, @StringRes val label: Int, val kind: Kind, val signed: Boolean = false, val readOnly: Boolean = false)
+    data class Group(val field: Int, val bit: Int, @StringRes val title: Int, val items: List<Item>)
 
     const val SYSTEM_FIELD = 35
     /** 0 = unsupported (official app hides the item), 1 = on, 2 = off. */
-    private val onOff = Choice(mapOf(1L to "On", 2L to "Off"))
+    private val onOff = Choice(mapOf(1L to R.string.gsd_opt_on, 2L to R.string.gsd_opt_off))
 
     val groups: List<Group> = listOf(
-        Group(5, 16, "Indicator light", listOf(
-            Item(listOf(1), "Brightness", Choice(mapOf(4L to "Lower", 1L to "Low", 2L to "Middle", 3L to "High"))),
-            Item(listOf(2), "Lower level supported (read-only)", Number()),
-            Item(listOf(3), "Charging light", onOff, signed = true),
+        Group(5, 16, R.string.gsd_group_indicator_light, listOf(
+            Item(listOf(1), R.string.gsd_brightness, Choice(mapOf(4L to R.string.gsd_opt_lower, 1L to R.string.gsd_opt_low, 2L to R.string.gsd_opt_middle, 3L to R.string.gsd_opt_high))),
+            Item(listOf(2), R.string.gsd_lower_level_supported, Number(), readOnly = true),
+            Item(listOf(3), R.string.gsd_charging_light, onOff, signed = true),
         )),
-        Group(6, 32, "AI assistant", listOf(
-            Item(listOf(1), "Voice wake-up", Bool),
-            Item(listOf(2), "Camera access", Bool),
-            Item(listOf(3), "Collaboration wake-up", Bool),
-            Item(listOf(4), "Supported tones (read-only; 3 = both)", Number()),
-            Item(listOf(5), "Voice tone", Choice(mapOf(1L to "Suger", 2L to "Pomelo"))),
-            Item(listOf(6), "Eye tracking", Number(-1, 255), signed = true),
+        Group(6, 32, R.string.gsd_group_ai_assistant, listOf(
+            Item(listOf(1), R.string.gsd_voice_wake, Bool),
+            Item(listOf(2), R.string.gsd_camera_access, Bool),
+            Item(listOf(3), R.string.gsd_collab_wake, Bool),
+            Item(listOf(4), R.string.gsd_supported_tones, Number(), readOnly = true),
+            Item(listOf(5), R.string.gsd_voice_tone, Choice(mapOf(1L to R.string.gsd_opt_suger, 2L to R.string.gsd_opt_pomelo))),
+            Item(listOf(6), R.string.gsd_eye_tracking, Number(-1, 255), signed = true),
         )),
-        Group(7, 64, "Media", listOf(
-            Item(listOf(1), "Shooting mode", Choice(mapOf(1L to "Tap photo / hold video", 2L to "Tap video / hold photo"))),
-            Item(listOf(2), "Video duration", Choice((listOf(15L, 60L, 120L, 180L, 300L, 600L).associateWith { "${it}s" } + listOf(1200L, 1800L, 2400L).associateWith { "${it}s (override)" }))),
-            Item(listOf(3), "Auto sync (official app always sends off)", Bool),
-            Item(listOf(4), "Mic pickup", Choice(mapOf(1L to "All directions", 2L to "Forward"))),
-            Item(listOf(5), "Overheat protection", Choice(mapOf(1L to "On", 2L to "Off (risky)"))),
-            Item(listOf(6), "Shield reminder", onOff),
-            Item(listOf(7), "Hint volume", Choice(mapOf(1L to "Auto", 2L to "High", 3L to "Middle", 4L to "Low"))),
-            Item(listOf(8), "Record gesture", Choice(mapOf(1L to "Two-finger tap", 2L to "Two-finger hold", 3L to "None"))),
-            Item(listOf(9), "Preview on watch", Number()),
-            Item(listOf(10), "Live photo", Number()),
-            Item(listOf(11), "Ratio / quality", Number()),
-            Item(listOf(12), "Slow-motion duration", Number(0, 3600)),
-            Item(listOf(13), "Exercise delay duration", Number(0, 3600)),
+        Group(7, 64, R.string.gsd_group_media, listOf(
+            Item(listOf(1), R.string.gsd_shooting_mode, Choice(mapOf(1L to R.string.gsd_opt_shoot_tap_photo, 2L to R.string.gsd_opt_shoot_tap_video))),
+            Item(listOf(2), R.string.gsd_video_duration, Choice(mapOf(15L to R.string.gsd_opt_dur_15, 60L to R.string.gsd_opt_dur_60, 120L to R.string.gsd_opt_dur_120, 180L to R.string.gsd_opt_dur_180, 300L to R.string.gsd_opt_dur_300, 600L to R.string.gsd_opt_dur_600, 1200L to R.string.gsd_opt_dur_1200, 1800L to R.string.gsd_opt_dur_1800, 2400L to R.string.gsd_opt_dur_2400))),
+            Item(listOf(3), R.string.gsd_auto_sync, Bool),
+            Item(listOf(4), R.string.gsd_mic_pickup, Choice(mapOf(1L to R.string.gsd_opt_all_directions, 2L to R.string.gsd_opt_forward))),
+            Item(listOf(5), R.string.gsd_overheat_protection, Choice(mapOf(1L to R.string.gsd_opt_on, 2L to R.string.gsd_opt_off_risky))),
+            Item(listOf(6), R.string.gsd_shield_reminder, onOff),
+            Item(listOf(7), R.string.gsd_hint_volume, Choice(mapOf(1L to R.string.gsd_opt_auto, 2L to R.string.gsd_opt_high, 3L to R.string.gsd_opt_middle, 4L to R.string.gsd_opt_low))),
+            Item(listOf(8), R.string.gsd_record_gesture, Choice(mapOf(1L to R.string.gsd_opt_two_finger_tap, 2L to R.string.gsd_opt_two_finger_hold, 3L to R.string.gsd_opt_none))),
+            Item(listOf(9), R.string.gsd_preview_on_watch, Number()),
+            Item(listOf(10), R.string.gsd_live_photo, Number()),
+            Item(listOf(11), R.string.gsd_ratio_quality, Number()),
+            Item(listOf(12), R.string.gsd_slow_motion_duration, Number(0, 3600)),
+            Item(listOf(13), R.string.gsd_exercise_delay_duration, Number(0, 3600)),
         )),
-        Group(8, 128, "Headset", listOf(
-            Item(listOf(1), "Wear detection", Bool),
-            Item(listOf(2), "Adaptive volume", Bool),
-            Item(listOf(3), "Prevent sound leak", Bool),
-            Item(listOf(4), "Music control", Choice(mapOf(1L to "Single tap", 2L to "Double tap"))),
-            Item(listOf(5), "Sound effect", Number()),
+        Group(8, 128, R.string.gsd_group_headset, listOf(
+            Item(listOf(1), R.string.gsd_wear_detection, Bool),
+            Item(listOf(2), R.string.gsd_adaptive_volume, Bool),
+            Item(listOf(3), R.string.gsd_prevent_sound_leak, Bool),
+            Item(listOf(4), R.string.gsd_music_control, Choice(mapOf(1L to R.string.gsd_opt_single_tap, 2L to R.string.gsd_opt_double_tap))),
+            Item(listOf(5), R.string.gsd_sound_effect, Number()),
         )),
-        Group(9, 256, "OTA", listOf(
-            Item(listOf(1), "Silent update", Bool),
-            Item(listOf(2, 1), "Auto download", Bool),
-            Item(listOf(2, 2), "Auto upgrade", Bool),
+        Group(9, 256, R.string.gsd_group_ota, listOf(
+            Item(listOf(1), R.string.gsd_silent_update, Bool),
+            Item(listOf(2, 1), R.string.gsd_auto_download, Bool),
+            Item(listOf(2, 2), R.string.gsd_auto_upgrade, Bool),
         )),
-        Group(10, 512, "Gestures", listOf(
-            Item(listOf(1, 1), "Touchpad: tap", Number()),
-            Item(listOf(1, 2), "Touchpad: double tap", Number()),
-            Item(listOf(1, 3), "Touchpad: triple tap", Number()),
-            Item(listOf(1, 4), "Touchpad: long press", Number()),
-            Item(listOf(1, 5), "Touchpad: swipe back→front", Number()),
-            Item(listOf(1, 6), "Touchpad: swipe front→back", Number()),
-            Item(listOf(1, 7), "Touchpad: two-finger tap", Number()),
-            Item(listOf(1, 8), "Touchpad: two-finger long press", Number()),
-            Item(listOf(2, 1), "Button: short press", Number()),
-            Item(listOf(2, 2), "Button: long press", Number()),
+        Group(10, 512, R.string.gsd_group_gestures, listOf(
+            Item(listOf(1, 1), R.string.gsd_touch_tap, Number()),
+            Item(listOf(1, 2), R.string.gsd_touch_double_tap, Number()),
+            Item(listOf(1, 3), R.string.gsd_touch_triple_tap, Number()),
+            Item(listOf(1, 4), R.string.gsd_touch_long_press, Number()),
+            Item(listOf(1, 5), R.string.gsd_touch_swipe_back_front, Number()),
+            Item(listOf(1, 6), R.string.gsd_touch_swipe_front_back, Number()),
+            Item(listOf(1, 7), R.string.gsd_touch_two_finger_tap, Number()),
+            Item(listOf(1, 8), R.string.gsd_touch_two_finger_long_press, Number()),
+            Item(listOf(2, 1), R.string.gsd_button_short_press, Number()),
+            Item(listOf(2, 2), R.string.gsd_button_long_press, Number()),
         )),
-        Group(1, 1, "Notifications", listOf(
-            Item(listOf(1), "Auto screen", Number(-1, 255), signed = true),
-            Item(listOf(2), "Only on lock screen", Number(-1, 255), signed = true),
-            Item(listOf(3), "Only when worn", Number(-1, 255), signed = true),
-            Item(listOf(4), "Wrist drop", Number(-1, 255), signed = true),
+        Group(1, 1, R.string.gsd_group_notifications, listOf(
+            Item(listOf(1), R.string.gsd_auto_screen, Number(-1, 255), signed = true),
+            Item(listOf(2), R.string.gsd_only_lock_screen, Number(-1, 255), signed = true),
+            Item(listOf(3), R.string.gsd_only_when_worn, Number(-1, 255), signed = true),
+            Item(listOf(4), R.string.gsd_wrist_drop, Number(-1, 255), signed = true),
         )),
-        Group(2, 2, "Do not disturb", listOf(Item(listOf(1), "Sync with phone", Bool))),
-        Group(3, 4, "Wear", listOf(
-            Item(listOf(1), "Wear mode", Number(-1, 255), signed = true),
-            Item(listOf(2, 1), "Power mode", Number(-1, 255), signed = true),
+        Group(2, 2, R.string.gsd_group_dnd, listOf(Item(listOf(1), R.string.gsd_sync_with_phone, Bool))),
+        Group(3, 4, R.string.gsd_group_wear, listOf(
+            Item(listOf(1), R.string.gsd_wear_mode, Number(-1, 255), signed = true),
+            Item(listOf(2, 1), R.string.gsd_power_mode, Number(-1, 255), signed = true),
         )),
-        Group(4, 8, "Disconnect reminder", listOf(Item(listOf(1), "Alert", Bool))),
+        Group(4, 8, R.string.gsd_group_disconnect, listOf(Item(listOf(1), R.string.gsd_alert, Bool))),
     )
 
     val allBits = groups.sumOf { it.bit }

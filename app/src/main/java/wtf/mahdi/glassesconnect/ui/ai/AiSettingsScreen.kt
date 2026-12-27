@@ -58,8 +58,8 @@ class AiSettingsViewModel(c: GlassesController) : ControllerViewModel(c) {
     val turns: StateFlow<Int> = c.aiHistory.turns.map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), c.aiHistory.turns.value.size)
 
-    fun save(s: AiSettings) { c.setAiSettings(s); message("Saved. Applies from the next wake-up") }
-    fun clearHistory() { c.aiHistory.clear(); message("History cleared") }
+    fun save(s: AiSettings) { c.setAiSettings(s); message(R.string.aisets_msg_saved) }
+    fun clearHistory() { c.aiHistory.clear(); message(R.string.aisets_msg_history_cleared) }
 }
 
 @Composable

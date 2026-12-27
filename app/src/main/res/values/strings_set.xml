@@ -17,4 +17,7 @@
     <string name="set_language_english">English</string>
     <string name="set_language_chinese">简体中文</string>
     <string name="set_language_requires_android13">Requires Android 13+</string>
+    <!-- r10: SettingsViewModel messages -->
+    <string name="set_msg_reading">Reading settings from the glasses</string>
+    <string name="set_msg_mac_copied">MAC address copied</string>
 </resources>

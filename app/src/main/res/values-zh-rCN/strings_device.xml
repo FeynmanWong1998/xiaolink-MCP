@@ -27,4 +27,7 @@
     <string name="device_video_length">视频时长</string>
     <string name="device_button">按键</string>
     <string name="device_voice_wake_up">语音唤醒</string>
+    <!-- r10: DeviceViewModel 消息 -->
+    <string name="device_msg_stop_video_first">请先停止录像</string>
+    <string name="device_msg_press_button">请按一次眼镜按键，让应用获取相机 ID</string>
 </resources>

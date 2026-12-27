@@ -60,4 +60,16 @@
     <string name="gallery_media_photo">照片</string>
     <string name="gallery_meta_on_glasses">%1$s · 在眼镜上</string>
     <string name="gallery_no_app_open">没有能打开此文件的应用</string>
+    <!-- r10: GalleryViewModel / Viewer 消息与默认值 -->
+    <string name="gal_msg_cropping_original_kept">正在裁剪…原文件会保留</string>
+    <string name="gallery_question_default">这张照片里有什么？</string>
+    <string name="gallery_msg_gemini_failed">Gemini 请求失败</string>
+    <string name="gallery_msg_cannot_decode">无法解码 %1$s</string>
+    <string name="gallery_crop_original">原始</string>
+    <!-- r10: 裁剪状态文本（GlassesController.cropMedia，源头即已本地化） -->
+    <string name="gallery_crop_cropping_name">正在裁剪 %1$s…</string>
+    <string name="gallery_crop_cropping_video">正在裁剪视频 %1$d%%</string>
+    <string name="gallery_crop_saved_copy">已保存裁剪副本（%1$s）</string>
+    <string name="gallery_crop_failed">裁剪失败：%1$s</string>
+    <string name="gallery_msg_unknown_error">未知错误</string>
 </resources>

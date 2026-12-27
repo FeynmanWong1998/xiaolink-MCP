@@ -11,4 +11,8 @@
     <string name="dev_last_response">Last response</string>
     <string name="dev_events">Events</string>
     <string name="dev_untested">Untested</string>
+    <!-- r10: DeveloperViewModel messages -->
+    <string name="dev_msg_log_cleared">Log cleared</string>
+    <string name="dev_msg_sent">Sent %1$s</string>
+    <string name="dev_msg_copied_lines">Copied %1$d lines</string>
 </resources>

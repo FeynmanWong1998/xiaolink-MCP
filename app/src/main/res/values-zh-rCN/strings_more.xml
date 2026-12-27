@@ -32,4 +32,8 @@
     <string name="more_save">保存</string>
     <string name="more_crop_on_sync_note">眼镜相机没有变焦设置。每次同步后在手机上裁剪，并保留原图。</string>
     <string name="more_crop_toggle">裁剪新的同步内容</string>
+    <!-- r10: MoreViewModel 消息 -->
+    <string name="more_msg_crop_off">同步时裁剪已关闭</string>
+    <string name="more_msg_crop_copy">新同步的媒体会保存一份 %1$s 副本</string>
+    <string name="more_msg_disconnected">已断开连接</string>
 </resources>

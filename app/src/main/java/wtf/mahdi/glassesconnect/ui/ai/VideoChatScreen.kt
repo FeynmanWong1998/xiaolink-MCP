@@ -119,9 +119,9 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     }
 
     fun start() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message(R.string.common_msg_connect_first)
         val ip = effectiveIp(state.value.phoneIps)
-        if (ip.isBlank()) return message("No phone IP address. Join Wi-Fi or turn on hotspot.")
+        if (ip.isBlank()) return message(R.string.video_no_ip)
         c.startVideoChat(ip)
     }
 
@@ -146,8 +146,8 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     fun closeWifiSheet() { showWifiSheet = false }
     fun editWifiSsid(v: String) = c.editStream { it.copy(ssid = v) }
     fun editWifiPassword(v: String) = c.editStream { it.copy(password = v) }
-    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message("Connect the glasses first") }
-    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message("Connect the glasses first") }
+    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message(R.string.common_msg_connect_first) }
+    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message(R.string.common_msg_connect_first) }
 
     fun effectiveIp(ips: List<Pair<String, String>>): String =
         selectedIp.takeIf { ip -> ip.isNotBlank() && ips.any { it.second == ip } }
@@ -401,7 +401,7 @@ private fun VideoPreviewCard(chat: VideoChatState, preview: PreviewState, onSurf
         ) {
             if (chat.phase == VideoChatState.Phase.Live || preview.client != null) {
                 Pill(stringResource(R.string.video_badge_live), fg = Color.White, bg = c.rec)
-                Pill("1 FPS", fg = Color.White, bg = Color.Black.copy(alpha = 0.55f))
+                Pill(stringResource(R.string.video_fps, 1), fg = Color.White, bg = Color.Black.copy(alpha = 0.55f))
             }
             if (chat.speaking) {
                 Pill(stringResource(R.string.video_speaking), icon = R.drawable.ic_graphic_eq, fg = c.onAccent, bg = c.accent)

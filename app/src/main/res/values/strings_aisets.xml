@@ -21,4 +21,7 @@
     <string name="aisets_turns_stored">%1$d of %2$d turns stored on this phone</string>
     <string name="aisets_clear_history_title">Clear history?</string>
     <string name="aisets_clear_history_body">Deletes all %1$d turns and their photos from this phone.</string>
+    <!-- r10: AiSettingsViewModel messages -->
+    <string name="aisets_msg_saved">Saved. Applies from the next wake-up</string>
+    <string name="aisets_msg_history_cleared">History cleared</string>
 </resources>

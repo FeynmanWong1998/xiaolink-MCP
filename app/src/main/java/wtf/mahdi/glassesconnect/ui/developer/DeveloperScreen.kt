@@ -54,12 +54,12 @@ data class DevUi(val log: List<String>, val ready: Boolean, val lastResponse: St
 
 class DeveloperViewModel(c: GlassesController) : ControllerViewModel(c) {
     val state: StateFlow<DevUi> = derive { DevUi(it.log, it.ready, it.lastResponse, it.events) }
-    fun clear() { c.clearLog(); message("Log cleared") }
+    fun clear() { c.clearLog(); message(R.string.dev_msg_log_cleared) }
     fun send(cmd: GlassesCommands.Command) {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
-        c.send(cmd); message("Sent ${cmd.title}")
+        if (!c.ui.value.ready) return message(R.string.common_msg_connect_first)
+        c.send(cmd); message(R.string.dev_msg_sent, cmd.title)
     }
-    fun copied(n: Int) = message("Copied $n lines")
+    fun copied(n: Int) = message(R.string.dev_msg_copied_lines, n)
 }
 
 @Composable

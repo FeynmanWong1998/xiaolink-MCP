@@ -51,7 +51,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import wtf.mahdi.glassesconnect.R
 import wtf.mahdi.glassesconnect.protocol.GlassesSettings
+import wtf.mahdi.glassesconnect.protocol.SyncState
+import wtf.mahdi.glassesconnect.protocol.syncStateText
 import wtf.mahdi.glassesconnect.ui.CollectMessages
+import wtf.mahdi.glassesconnect.ui.connectionStateText
 import wtf.mahdi.glassesconnect.ui.LocalController
 import wtf.mahdi.glassesconnect.ui.LocalNav
 import wtf.mahdi.glassesconnect.ui.Route
@@ -65,6 +68,7 @@ import wtf.mahdi.glassesconnect.ui.components.SwitchRow
 import wtf.mahdi.glassesconnect.ui.components.Tone
 import wtf.mahdi.glassesconnect.ui.components.XButton
 import wtf.mahdi.glassesconnect.ui.components.XIcon
+import wtf.mahdi.glassesconnect.ui.components.splitNote
 import wtf.mahdi.glassesconnect.ui.gallery.MediaThumb
 import wtf.mahdi.glassesconnect.ui.gallery.PhoneGallery
 import wtf.mahdi.glassesconnect.ui.settings.SettingsFormat
@@ -91,7 +95,7 @@ fun DeviceScreen() {
             Hero(st, flashes)
             if (!st.ready) ConnectCard(st, onConnect = vm::connect, onSetup = { nav.go(Route.Onboarding()) })
             Actions(st, onPhoto = { vm.photo(); if (st.ready && !st.recording) flashes++ }, onVideo = vm::video, onSync = vm::sync)
-            if (st.ui.syncing || st.ui.syncStatus.startsWith("Failed")) SyncStatus(st)
+            if (st.ui.syncing || st.ui.syncStatus is SyncState.Failed) SyncStatus(st)
             if (st.recent.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.device_recent), stringResource(R.string.device_see_all)) { nav.go(Route.Gallery) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -132,7 +136,7 @@ private fun Hero(st: DeviceState, flashes: Int) {
                 val (label, dot) = when {
                     st.ready -> stringResource(R.string.device_connected) to c.ok
                     st.ui.connecting -> stringResource(R.string.device_connecting) to c.warn
-                    else -> st.ui.state to c.muted
+                    else -> connectionStateText(LocalContext.current, st.ui.state) to c.muted
                 }
                 Pill(label, dot = dot)
                 st.ui.battery?.let { Pill("$it%", icon = batteryIcon(it)) }
@@ -167,7 +171,7 @@ private fun ConnectCard(st: DeviceState, onConnect: () -> Unit, onSetup: () -> U
         XIcon(R.drawable.ic_bluetooth, tint = c.accent)
         Column(Modifier.weight(1f)) {
             Text(if (st.needsSetup) stringResource(R.string.device_set_up_glasses) else stringResource(R.string.device_not_connected), style = MaterialTheme.typography.titleSmall)
-            Text(if (st.needsSetup) stringResource(R.string.device_sign_in_hint) else st.ui.state, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Text(if (st.needsSetup) stringResource(R.string.device_sign_in_hint) else connectionStateText(LocalContext.current, st.ui.state), style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         if (st.needsSetup) XButton(stringResource(R.string.device_set_up), onSetup) else XButton(stringResource(R.string.device_connect), onConnect, enabled = !st.ui.connecting)
     }
@@ -223,8 +227,8 @@ private fun ActionTile(
 private fun SyncStatus(st: DeviceState) {
     val c = Xiao.colors
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(st.ui.syncStatus.ifEmpty { stringResource(R.string.device_starting_sync) }, style = MaterialTheme.typography.bodyMedium,
-            color = if (st.ui.syncStatus.startsWith("Failed")) c.rec else c.text)
+        Text(syncStateText(st.ui.syncStatus) ?: stringResource(R.string.device_starting_sync), style = MaterialTheme.typography.bodyMedium,
+            color = if (st.ui.syncStatus is SyncState.Failed) c.rec else c.text)
         if (st.ui.syncing) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
     }
 }
@@ -250,7 +254,7 @@ private fun QuickSettings(setting: ByteArray, vm: DeviceViewModel, onAll: () -> 
     choice?.let { (g, item) ->
         val kind = item.kind as GlassesSettings.Choice
         val current = GlassesSettings.get(setting, g, item)
-        ChoiceSheet(SettingsFormat.title(g) + " · " + item.label.substringBefore(" ("), SettingsFormat.options(kind, current), current,
+        ChoiceSheet(SettingsFormat.title(g) + " · " + splitNote(stringResource(item.label)).first, SettingsFormat.options(kind, current), current,
             onPick = { vm.writeSetting(g, item, it); choice = null }, onDismiss = { choice = null })
     }
 }

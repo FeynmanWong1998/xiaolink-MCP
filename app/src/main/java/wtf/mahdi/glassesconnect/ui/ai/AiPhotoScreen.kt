@@ -40,8 +40,8 @@ import java.util.Locale
 class AiPhotoViewModel(c: GlassesController) : ControllerViewModel(c) {
     fun save(path: String) = viewModelScope.launch(Dispatchers.IO) {
         runCatching { c.saveAiPhoto(path) }
-            .onSuccess { message("Saved to the phone gallery") }
-            .onFailure { message("Save failed: ${it.message}") }
+            .onSuccess { message(R.string.aiphoto_msg_saved) }
+            .onFailure { message(R.string.aiphoto_msg_save_failed, it.message.orEmpty()) }
     }
 }
 

@@ -21,4 +21,7 @@
     <string name="aisets_turns_stored">本机已保存 %1$d 条，共 %2$d 条</string>
     <string name="aisets_clear_history_title">清除历史记录？</string>
     <string name="aisets_clear_history_body">将从此手机删除全部 %1$d 条对话及其照片。</string>
+    <!-- r10: AiSettingsViewModel 消息 -->
+    <string name="aisets_msg_saved">已保存，下次唤醒时生效</string>
+    <string name="aisets_msg_history_cleared">历史记录已清除</string>
 </resources>

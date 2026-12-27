@@ -24,7 +24,11 @@ import wtf.mahdi.glassesconnect.protocol.GlassesEvents
 import wtf.mahdi.glassesconnect.protocol.GlassesSettings
 import wtf.mahdi.glassesconnect.protocol.MassFileReceiver
 import wtf.mahdi.glassesconnect.protocol.Proto
+import wtf.mahdi.glassesconnect.protocol.SyncState
 import wtf.mahdi.glassesconnect.protocol.WearSession
+import wtf.mahdi.glassesconnect.protocol.formatSyncState
+import wtf.mahdi.glassesconnect.protocol.syncDone
+import wtf.mahdi.glassesconnect.protocol.syncWorking
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -55,7 +59,7 @@ data class UiState(
     val downloading: String? = null,
     val thumbQueue: Int = 0,
     val syncing: Boolean = false,
-    val syncStatus: String = "",
+    val syncStatus: SyncState = SyncState.Idle,
     /** Centre crop saved as a copy of each newly synced photo/video; null = off (default). */
     val cropOnSync: CropSpec? = null,
     /** Manual crop (viewer) in progress. */
@@ -136,6 +140,8 @@ class GlassesController private constructor(private val app: Application) {
     @Volatile private var cloudAuth: XiaomiCloud.Auth? = null
     @Volatile private var binder: wtf.mahdi.glassesconnect.cloud.GlassesBinder? = null
     val ui: StateFlow<UiState> = _ui.asStateFlow()
+    /** App context for localized text (ViewModels and the MCP snapshot). */
+    val appContext: Context get() = app
     var autoThumbnails = true
     init {
         GlassesCommands.misDid = prefs.getString("mis_did", "").orEmpty()
@@ -239,7 +245,7 @@ class GlassesController private constructor(private val app: Application) {
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching(block).onFailure { e ->
                 log("Cloud: ${e.message}")
-                cloudUpdate { it.copy(status = "Error: ${e.message}") }
+                cloudUpdate { it.copy(status = app.getString(R.string.onboard_cloud_error, e.message.orEmpty())) }
             }
             cloudUpdate { it.copy(busy = false) }
         }
@@ -249,35 +255,35 @@ class GlassesController private constructor(private val app: Application) {
     fun cloudLogin(user: String, password: String) {
         prefs.edit().putString("cloud_user", user.trim()).apply()
         cloudUpdate { it.copy(user = user.trim(), needsCode = null, codeSent = false, devices = emptyList()) }
-        cloudCall("Signing in…") {
+        cloudCall(app.getString(R.string.onboard_cloud_signing_in)) {
             when (val r = cloud.login(user.trim(), password)) {
                 is XiaomiCloud.LoginResult.Done -> cloudDevices(r.auth)
-                is XiaomiCloud.LoginResult.NeedsCode -> cloudUpdate { it.copy(needsCode = r, status = "Verification needed: send a code") }
+                is XiaomiCloud.LoginResult.NeedsCode -> cloudUpdate { it.copy(needsCode = r, status = app.getString(R.string.onboard_cloud_need_code)) }
             }
         }
     }
 
-    fun cloudSendCode(email: Boolean) = cloudCall("Sending code…") {
+    fun cloudSendCode(email: Boolean) = cloudCall(app.getString(R.string.onboard_cloud_sending_code)) {
         cloud.sendCode(email)
-        cloudUpdate { it.copy(codeSent = true, status = "Code sent by ${if (email) "e-mail" else "SMS"}") }
+        cloudUpdate { it.copy(codeSent = true, status = app.getString(if (email) R.string.onboard_cloud_code_sent_email else R.string.onboard_cloud_code_sent_sms)) }
     }
 
-    fun cloudVerify(email: Boolean, code: String) = cloudCall("Verifying…") {
+    fun cloudVerify(email: Boolean, code: String) = cloudCall(app.getString(R.string.onboard_cloud_verifying)) {
         val auth = cloud.verifyCode(email, code)
         cloudUpdate { it.copy(needsCode = null, codeSent = false) }
         cloudDevices(auth)
     }
 
-    fun cloudLogout() { cloud.logout(); cloudAuth = null; cloudUpdate { CloudState(user = it.user, status = "Signed out") } }
+    fun cloudLogout() { cloud.logout(); cloudAuth = null; cloudUpdate { CloudState(user = it.user, status = app.getString(R.string.onboard_cloud_signed_out)) } }
 
     private fun cloudDevices(auth: XiaomiCloud.Auth) {
         cloudAuth = auth
         cloudUpdate { it.copy(signedIn = true) }
-        cloudUpdate { it.copy(status = "Signed in as ${auth.userId}. Loading devices…") }
+        cloudUpdate { it.copy(status = app.getString(R.string.onboard_cloud_signed_in_loading, auth.userId)) }
         val devices = cloud.devices(auth)
         log("Cloud: ${devices.size} device(s): " + devices.joinToString { "${it.model} ${it.mac}" })
-        cloudUpdate { it.copy(devices = devices, status = "Signed in as ${auth.userId}. " +
-            if (devices.isEmpty()) "No glasses bound to this account (use Fresh bind below)." else "Tap a device to use its key.") }
+        cloudUpdate { it.copy(devices = devices, status = app.getString(
+            if (devices.isEmpty()) R.string.onboard_cloud_no_devices else R.string.onboard_cloud_pick_device, auth.userId)) }
     }
 
     /** Uses a cloud device's key and MAC for the next connect. */
@@ -421,9 +427,9 @@ class GlassesController private constructor(private val app: Application) {
      */
     @SuppressLint("HardwareIds")
     fun bind() {
-        val auth = cloudAuth ?: return bindUpdate { it.copy(status = "Sign in to Xiaomi cloud first") }
+        val auth = cloudAuth ?: return bindUpdate { it.copy(status = app.getString(R.string.onboard_bind_need_signin)) }
         val address = _ui.value.address
-        if (address.isBlank()) return bindUpdate { it.copy(status = "Select the glasses MAC first") }
+        if (address.isBlank()) return bindUpdate { it.copy(status = app.getString(R.string.onboard_bind_need_mac)) }
         if (_ui.value.bind.running) return
         val app = app
         val btName = runCatching { app.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address)?.name }.getOrNull()
@@ -431,7 +437,7 @@ class GlassesController private constructor(private val app: Application) {
         val loc = Locale.getDefault()
         val locale = if (loc.country.isEmpty()) loc.language.lowercase() else "${loc.language.lowercase()}_${loc.country.lowercase()}"
         disconnect() // no auto-reconnect during bind
-        bindUpdate { BindState(running = true, status = "Connecting in bind mode…") }
+        bindUpdate { BindState(running = true, status = app.getString(R.string.onboard_bind_connecting)) }
         log("Bind: start for $address")
         open(address, null,
             onUnauth = { s ->
@@ -441,22 +447,22 @@ class GlassesController private constructor(private val app: Application) {
                 binder = b
                 try {
                     val result = b.run()
-                    bindUpdate { it.copy(status = "Bound (did ${result.did}). Fetching key…") }
+                    bindUpdate { it.copy(status = app.getString(R.string.onboard_bind_bound_fetching, result.did)) }
                     closeLink()
                     val devices = cloud.devices(auth)
                     log("Cloud: ${devices.size} device(s) after bind: " + devices.joinToString { "${it.model} ${it.mac} did=${it.did}" })
                     cloudUpdate { it.copy(devices = devices) }
                     val device = devices.firstOrNull { it.did == result.did } ?: devices.firstOrNull { it.mac.equals(address, true) }
                     if (device == null || device.encryptKey.isEmpty()) {
-                        bindUpdate { it.copy(running = false, status = "Bound, but no key in device list yet. Fetch key again later.") }
+                        bindUpdate { it.copy(running = false, status = app.getString(R.string.onboard_bind_no_key)) }
                     } else {
                         useCloudDevice(device)
-                        bindUpdate { it.copy(running = false, oob = null, status = "Bound. Connecting with the new key…") }
+                        bindUpdate { it.copy(running = false, oob = null, status = app.getString(R.string.onboard_bind_bound_connecting)) }
                         connect()
                     }
                 } catch (e: Exception) {
                     log("Bind failed: ${e.message}")
-                    bindUpdate { it.copy(running = false, status = "Failed: ${e.message}") }
+                    bindUpdate { it.copy(running = false, status = app.getString(R.string.onboard_bind_failed, e.message.orEmpty())) }
                     Thread.sleep(500) // let a queued error report reach the glasses
                     disconnect()
                 } finally { binder = null }
@@ -466,12 +472,12 @@ class GlassesController private constructor(private val app: Application) {
         scope.launch {
             kotlinx.coroutines.delay(35_000)
             if (binder == null && _ui.value.bind.running && _ui.value.state.let { !it.startsWith("Unauthenticated") }) {
-                bindUpdate { it.copy(running = false, status = "Failed: no bind-mode session (${_ui.value.state})") }
+                bindUpdate { it.copy(running = false, status = app.getString(R.string.onboard_bind_failed_no_session, _ui.value.state)) }
             }
         }
     }
 
-    fun cancelBind() { binder?.cancel(); disconnect(); bindUpdate { it.copy(running = false, status = "Cancelled") } }
+    fun cancelBind() { binder?.cancel(); disconnect(); bindUpdate { it.copy(running = false, status = app.getString(R.string.onboard_bind_cancelled)) } }
 
     /** User disconnect: stops auto-reconnect and the foreground service. */
     fun disconnect() {
@@ -510,7 +516,7 @@ class GlassesController private constructor(private val app: Application) {
     fun applySettings(group: GlassesSettings.Group) {
         val s = session ?: return log("Not connected")
         val setting = _ui.value.settings ?: return
-        log("Writing ${group.title} settings")
+        log("Writing ${app.getString(group.title)} settings")
         s.send(GlassesSettings.write(group, setting))
         scope.launch { kotlinx.coroutines.delay(800); readSettings() }
     }
@@ -528,8 +534,8 @@ class GlassesController private constructor(private val app: Application) {
     fun streamWifi() {
         val s = session ?: return log("Not connected")
         val st = _ui.value.stream
-        if (st.ssid.isBlank()) return streamStatus("Enter the Wi-Fi name")
-        streamStatus("Sending Wi-Fi ${st.ssid}…")
+        if (st.ssid.isBlank()) return streamStatus(app.getString(R.string.stream_status_enter_ssid))
+        streamStatus(app.getString(R.string.stream_status_sending_wifi, st.ssid))
         s.send(GlassesCommands.addWifi(st.ssid.trim(), st.password))
     }
 
@@ -540,8 +546,8 @@ class GlassesController private constructor(private val app: Application) {
     fun streamStart() {
         val s = session ?: return log("Not connected")
         val st = _ui.value.stream
-        if (!st.url.trim().let { it.startsWith("rtmp://") || it.startsWith("rtmps://") }) return streamStatus("URL must start with rtmp:// or rtmps://")
-        streamStatus("Starting ${st.url.trim()} (res ${st.resolution}, ${st.fps} fps, mode ${st.mode})…")
+        if (!st.url.trim().let { it.startsWith("rtmp://") || it.startsWith("rtmps://") }) return streamStatus(app.getString(R.string.stream_status_url_scheme))
+        streamStatus(app.getString(R.string.stream_status_starting, st.url.trim(), st.resolution, st.fps, st.mode))
         s.send(GlassesCommands.liveStart(st.url.trim(), st.resolution, st.fps, st.mode))
     }
 
@@ -552,7 +558,7 @@ class GlassesController private constructor(private val app: Application) {
     fun previewRefreshIps() = _ui.update { it.copy(stream = it.stream.copy(phoneIps = wtf.mahdi.glassesconnect.stream.LivePreview.addresses())) }
     fun usePhoneUrl(ip: String) = editStream { it.copy(url = "rtmp://$ip:${wtf.mahdi.glassesconnect.stream.LivePreview.PORT}/live/xiaolink") }
 
-    fun streamStop() { val s = session ?: return log("Not connected"); streamStatus("Stopping…"); s.send(GlassesCommands.liveStop()) }
+    fun streamStop() { val s = session ?: return log("Not connected"); streamStatus(app.getString(R.string.stream_status_stopping)); s.send(GlassesCommands.liveStop()) }
 
     private fun handlePacket(packet: ByteArray) {
         GlassesSettings.parse(packet)?.let { setting -> _ui.update { it.copy(settings = setting, settingsDirty = emptySet()) } }
@@ -756,7 +762,7 @@ class GlassesController private constructor(private val app: Application) {
     private val cropper by lazy { MediaCropper(app, gallery) }
     @Volatile private var p2pResult: kotlinx.coroutines.CompletableDeferred<GlassesEvents.P2pResult>? = null
 
-    private fun syncStatus(text: String) { log("Sync: $text"); _ui.update { it.copy(syncStatus = text) } }
+    private fun syncStatus(state: SyncState) { log("Sync: " + formatSyncState(app, state)); _ui.update { it.copy(syncStatus = state) } }
 
     /**
      * Full-size sync: Wi-Fi Direct group -> EnableWiFiP2PGC -> HTTP list -> download new plain files -> gallery.
@@ -770,22 +776,26 @@ class GlassesController private constructor(private val app: Application) {
     fun syncGallery(cleanVerified: Boolean = false) {
         if (_ui.value.syncing) return
         val s = session ?: return log("Not connected")
-        if (Build.VERSION.SDK_INT < 29) return syncStatus("Needs Android 10+")
+        if (Build.VERSION.SDK_INT < 29) return syncStatus(syncDone(R.string.sync_needs_android10))
         _ui.update { it.copy(syncing = true) }
         val pendingAtStart = _ui.value.pending.map { it.id }.toSet()
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val sync = runCatching { MediaSync(app) }.getOrElse { syncStatus("Wi-Fi Direct unavailable: ${it.message}"); _ui.update { u -> u.copy(syncing = false) }; return@launch }
+            val sync = runCatching { MediaSync(app) }.getOrElse {
+                syncStatus(SyncState.Failed(app.getString(R.string.sync_p2p_unavailable, it.message ?: app.getString(R.string.sync_unknown_error))))
+                _ui.update { u -> u.copy(syncing = false) }; return@launch
+            }
             try {
-                syncStatus("Creating Wi-Fi Direct group…")
+                syncStatus(syncWorking(R.string.sync_creating_group))
                 val group = sync.createGroup()
                 log("P2P group ${group.ssid} @ ${group.frequency} MHz")
                 val deferred = kotlinx.coroutines.CompletableDeferred<GlassesEvents.P2pResult>().also { p2pResult = it }
-                syncStatus("Asking glasses to join…")
+                syncStatus(syncWorking(R.string.sync_asking_join))
                 s.send(GlassesCommands.enableP2p(group.ssid, group.password, group.frequency))
-                val result = kotlinx.coroutines.withTimeoutOrNull(45_000) { deferred.await() } ?: error("Glasses did not join (timeout)")
-                if (result.code != 0L || result.ip.isEmpty()) error("Glasses refused: ${GlassesEvents.P2P_CODES[result.code] ?: "code ${result.code}"}")
+                val result = kotlinx.coroutines.withTimeoutOrNull(45_000) { deferred.await() } ?: error(app.getString(R.string.sync_err_join_timeout))
+                if (result.code != 0L || result.ip.isEmpty()) error(app.getString(R.string.sync_err_refused,
+                    GlassesEvents.P2P_CODES[result.code] ?: app.getString(R.string.sync_err_code, result.code)))
                 val httpBase = "http://${result.ip}:8080" // AGENT-BRIDGE (r9): endpoint the release DELETEs go to
-                syncStatus("Listing files on ${result.ip}…")
+                syncStatus(syncWorking(R.string.sync_listing, result.ip))
                 val files = MediaSync.listFiles(result.ip)
                 files.forEach { log("Remote: ${it.name} ${it.mimeType} ${it.size} B id=${it.identifier}") }
                 // Resolve each entry to (file to download, gallery name); skip names already in the gallery.
@@ -812,17 +822,17 @@ class GlassesController private constructor(private val app: Application) {
                 var released = 0 // AGENT-BRIDGE (r8/r9): deleted originals (auto-clean + "Clean up now")
                 // AGENT-BRIDGE (r9): "Clean up now" first drops the originals already archived in the gallery.
                 if (cleanVerified) cleanPresent.forEachIndexed { i, entry ->
-                    syncStatus("Cleaning up ${i + 1}/${cleanPresent.size}: ${entry.name}")
+                    syncStatus(syncWorking(R.string.sync_cleaning_up, i + 1, cleanPresent.size, entry.name))
                     if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.releaseNow(httpBase, entry.identifier, entry.name)) released++
                 }
                 todo.forEachIndexed { i, (entry, f) ->
                     val name = names.getValue(f)
-                    syncStatus("Downloading ${i + 1}/${todo.size}: $name")
+                    syncStatus(syncWorking(R.string.sync_downloading, i + 1, todo.size, name))
                     val tmp = java.io.File(app.cacheDir, "dl_$name")
                     var last = 0L
                     try {
                         MediaSync.download(result.ip, f, tmp) { n ->
-                            if (n - last > 2_000_000) { last = n; _ui.update { it.copy(syncStatus = "Downloading ${i + 1}/${todo.size}: $name ${n / 1_000_000}/${f.size / 1_000_000} MB") } }
+                            if (n - last > 2_000_000) { last = n; _ui.update { it.copy(syncStatus = syncWorking(R.string.sync_downloading_mb, i + 1, todo.size, name, n / 1_000_000, f.size / 1_000_000)) } }
                         }
                         val added = entry.fileAdded
                         val taken = if (added > 1_000_000_000_000L) added else added.takeIf { it > 0 }?.times(1000)
@@ -835,21 +845,25 @@ class GlassesController private constructor(private val app: Application) {
                             released++
                         val spec = _ui.value.cropOnSync
                         if (spec != null && !gallery.isAudio(name)) {
-                            syncStatus("Cropping ${i + 1}/${todo.size}: $name")
+                            syncStatus(syncWorking(R.string.sync_cropping, i + 1, todo.size, name))
                             runCatching {
                                 cropper.crop(uri, name, taken, gallery.isVideo(name), spec) { p ->
-                                    _ui.update { it.copy(syncStatus = "Cropping ${i + 1}/${todo.size}: $name $p%") }
+                                    _ui.update { it.copy(syncStatus = syncWorking(R.string.sync_cropping_pct, i + 1, todo.size, name, p)) }
                                 }
                             }.onSuccess { log("Cropped copy of $name (${spec.label})") }.onFailure { log("Crop failed $name: ${it.message}") }
                         }
                     } catch (e: Exception) { log("Download failed $name: ${e.message}") } finally { tmp.delete() }
                 }
-                syncStatus("Done: $saved saved, $present already in gallery" +
-                    (if (skipped > 0) ", $skipped unsupported skipped" else "") +
-                    (if (released > 0 || cleanVerified) ", released $released" else "")) // AGENT-BRIDGE (r8/r9): deleted count
+                val releasedShown = released > 0 || cleanVerified // AGENT-BRIDGE (r8/r9): deleted count
+                syncStatus(when {
+                    skipped > 0 && releasedShown -> syncDone(R.string.sync_done_skipped_released, saved, present, skipped, released)
+                    skipped > 0 -> syncDone(R.string.sync_done_skipped, saved, present, skipped)
+                    releasedShown -> syncDone(R.string.sync_done_released, saved, present, released)
+                    else -> syncDone(R.string.sync_done, saved, present)
+                })
                 setPending(_ui.value.pending.filter { it.id !in pendingAtStart })
             } catch (e: Exception) {
-                syncStatus("Failed: ${e.message}")
+                syncStatus(SyncState.Failed(e.message ?: app.getString(R.string.sync_unknown_error)))
             } finally {
                 p2pResult = null
                 sync.removeGroup(); sync.close()
@@ -868,11 +882,11 @@ class GlassesController private constructor(private val app: Application) {
     fun cropMedia(uri: android.net.Uri, name: String, takenAt: Long?, isVideo: Boolean, spec: CropSpec) {
         if (_ui.value.cropping) return
         fun status(text: String) = _ui.update { it.copy(cropStatus = text) }
-        _ui.update { it.copy(cropping = true, cropStatus = "Cropping $name…") }
+        _ui.update { it.copy(cropping = true, cropStatus = app.getString(R.string.gallery_crop_cropping_name, name)) }
         scope.launch {
-            runCatching { cropper.crop(uri, name, takenAt, isVideo, spec) { p -> status("Cropping video $p%") } }
-                .onSuccess { log("Cropped copy of $name (${spec.label})"); status("Saved cropped copy (${spec.label})") }
-                .onFailure { log("Crop failed $name: ${it.message}"); status("Crop failed: ${it.message}") }
+            runCatching { cropper.crop(uri, name, takenAt, isVideo, spec) { p -> status(app.getString(R.string.gallery_crop_cropping_video, p)) } }
+                .onSuccess { log("Cropped copy of $name (${spec.label})"); status(app.getString(R.string.gallery_crop_saved_copy, spec.label)) }
+                .onFailure { log("Crop failed $name: ${it.message}"); status(app.getString(R.string.gallery_crop_failed, it.message ?: app.getString(R.string.gallery_msg_unknown_error))) }
             _ui.update { it.copy(cropping = false) }
         }
     }

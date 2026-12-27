@@ -27,4 +27,7 @@
     <string name="device_video_length">Video length</string>
     <string name="device_button">Button</string>
     <string name="device_voice_wake_up">Voice wake-up</string>
+    <!-- r10: DeviceViewModel messages -->
+    <string name="device_msg_stop_video_first">Stop the video first</string>
+    <string name="device_msg_press_button">Press the glasses button once so the app learns the camera id</string>
 </resources>

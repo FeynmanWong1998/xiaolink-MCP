@@ -80,12 +80,12 @@ class StreamViewModel(c: GlassesController) : ControllerViewModel(c) {
         streaming = !streaming
     }
 
-    private fun ready() = c.ui.value.ready.also { if (!it) message("Connect the glasses first") }
+    private fun ready() = c.ui.value.ready.also { if (!it) message(R.string.common_msg_connect_first) }
 }
 
 private val resolutions = listOf(1 to "480p", 2 to "720p", 3 to "1080p")
 private val fpsOptions = listOf(15, 24, 25, 30)
-private val modes = listOf(1 to "Auto", 2 to "Frame rate", 3 to "Quality")
+private val modes = listOf(1 to R.string.stream_mode_auto, 2 to R.string.stream_mode_fps, 3 to R.string.stream_mode_quality)
 
 @Composable
 fun StreamScreen() {
@@ -115,7 +115,7 @@ fun StreamScreen() {
             XTextField(st.url, { v -> vm.edit { it.copy(url = v) } }, stringResource(R.string.stream_url), mono = true, placeholder = "rtmp://192.168.1.10:1935/live/test")
             Option(stringResource(R.string.stream_resolution)) { Segmented(resolutions.map { it.second }, resolutions.indexOfFirst { it.first == st.resolution }, { i -> vm.edit { it.copy(resolution = resolutions[i].first) } }) }
             Option(stringResource(R.string.stream_frame_rate)) { Segmented(fpsOptions.map { stringResource(R.string.stream_fps_value, it) }, fpsOptions.indexOf(st.fps), { i -> vm.edit { it.copy(fps = fpsOptions[i]) } }) }
-            Option(stringResource(R.string.stream_priority)) { Segmented(modes.map { it.second }, modes.indexOfFirst { it.first == st.mode }, { i -> vm.edit { it.copy(mode = modes[i].first) } }) }
+            Option(stringResource(R.string.stream_priority)) { Segmented(modes.map { stringResource(it.second) }, modes.indexOfFirst { it.first == st.mode }, { i -> vm.edit { it.copy(mode = modes[i].first) } }) }
             ListGroup {
                 row { ListRow(stringResource(R.string.stream_glasses_wifi), st.ssid.ifEmpty { stringResource(R.string.stream_not_sent) } + if (st.wifi.isNotEmpty()) " · ${st.wifi}" else "", R.drawable.ic_wifi, onClick = { wifiSheet = true }) }
             }

@@ -1,3 +1,19 @@
 <resources>
     <string name="common_back">返回</string>
+    <!-- r10: ViewModel snack 消息（跨屏共用） -->
+    <string name="common_msg_connect_first">请先连接眼镜</string>
+    <string name="common_msg_no_reply">眼镜没有响应</string>
+    <string name="common_msg_saved_name">%1$s 已保存</string>
+    <string name="common_msg_kept_old">眼镜仍为原来的 %1$s</string>
+    <!-- r10: 连接状态标签（仅显示层；UiState.state 保持原始值） -->
+    <string name="conn_disconnected">已断开</string>
+    <string name="conn_connect_failed">连接失败</string>
+    <string name="conn_connecting_rfcomm">正在连接 RFCOMM…</string>
+    <string name="conn_waiting_reconnect">等待重连（%1$d 秒）</string>
+    <string name="conn_state_negotiating">协商中</string>
+    <string name="conn_state_authenticating">认证中</string>
+    <string name="conn_state_unauthenticated">未认证</string>
+    <string name="conn_state_ready">已就绪</string>
+    <string name="conn_state_failed">失败</string>
+    <string name="conn_state_closed">已关闭</string>
 </resources>

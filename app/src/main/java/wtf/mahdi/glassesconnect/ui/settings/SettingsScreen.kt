@@ -57,7 +57,7 @@ data class SettingsUi(val setting: ByteArray?, val ready: Boolean, val address: 
 /** Glasses settings (System id 14 read / id 15 write). Each change is written at once; see [ControllerViewModel.writeSetting]. */
 class SettingsViewModel(c: GlassesController) : ControllerViewModel(c) {
     val state: StateFlow<SettingsUi> = derive { SettingsUi(it.settings, it.ready, it.address) }
-    fun read() { if (c.ui.value.ready) { c.readSettings(); message("Reading settings from the glasses") } else message("Connect the glasses first") }
+    fun read() { if (c.ui.value.ready) { c.readSettings(); message(R.string.set_msg_reading) } else message(R.string.common_msg_connect_first) }
     fun loadOnce() { if (c.ui.value.ready && c.ui.value.settings == null) c.readSettings() }
 }
 
@@ -68,7 +68,7 @@ private sealed interface Edit {
 }
 
 /** Choice with exactly On/Off (1/2, 0 = unsupported) shows as a switch. */
-private fun GlassesSettings.Kind.isOnOff() = this is GlassesSettings.Choice && options == mapOf(1L to "On", 2L to "Off")
+private fun GlassesSettings.Kind.isOnOff() = this is GlassesSettings.Choice && options == mapOf(1L to R.string.gsd_opt_on, 2L to R.string.gsd_opt_off)
 
 @Composable
 fun SettingsScreen() {
@@ -105,7 +105,7 @@ fun SettingsScreen() {
                     // Bluetooth MAC of the paired glasses (also the bind "mac"/"randomMac"); tap to copy for reuse.
                     ListRow(stringResource(R.string.set_bluetooth_mac), ui.address.ifEmpty { stringResource(R.string.set_no_glasses_selected) }, R.drawable.ic_bluetooth, monoSubtitle = true,
                         enabled = ui.address.isNotEmpty(), onClick = {
-                            clipboard.setText(AnnotatedString(ui.address)); snack("MAC address copied")
+                            clipboard.setText(AnnotatedString(ui.address)); snack(context.getString(R.string.set_msg_mac_copied))
                         }, trailing = { if (ui.address.isNotEmpty()) XIcon(R.drawable.ic_content_copy, tint = c.muted, size = 20.dp) })
                 }
             }
@@ -132,8 +132,8 @@ fun SettingsScreen() {
                 ListGroup {
                     g.items.forEach { item ->
                         val v = GlassesSettings.get(setting, g, item)
-                        val (title, note) = splitNote(item.label)
                         row {
+                            val (title, note) = splitNote(stringResource(item.label))
                             when {
                                 SettingsFormat.readOnly(item) -> ListRow(title, note, value = SettingsFormat.value(item, v), trailing = {})
                                 item.kind == GlassesSettings.Bool -> SwitchRow(title, note, v == 1L, enabled = ui.ready) { vm.writeSetting(g, item, if (it) 1 else 0) }
@@ -145,8 +145,11 @@ fun SettingsScreen() {
                     }
                 }
             }
-            if (missing.isNotEmpty()) Text(stringResource(R.string.set_not_reported, missing.joinToString { SettingsFormat.title(it) }),
-                Modifier.padding(horizontal = 6.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            if (missing.isNotEmpty()) {
+                val missingTitles = missing.map { SettingsFormat.title(it) }
+                Text(stringResource(R.string.set_not_reported, missingTitles.joinToString()),
+                    Modifier.padding(horizontal = 6.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
         }
     }
 
@@ -171,7 +174,7 @@ fun SettingsScreen() {
     when (val e = edit) {
         is Edit.Pick -> {
             val current = GlassesSettings.get(s, e.group, e.item)
-            ChoiceSheet(splitNote(e.item.label).first, SettingsFormat.options(e.item.kind as GlassesSettings.Choice, current), current,
+            ChoiceSheet(splitNote(stringResource(e.item.label)).first, SettingsFormat.options(e.item.kind as GlassesSettings.Choice, current), current,
                 onPick = { vm.writeSetting(e.group, e.item, it); edit = null }, onDismiss = { edit = null })
         }
         is Edit.Num -> NumberSheet(e, GlassesSettings.get(s, e.group, e.item), onSave = { vm.writeSetting(e.group, e.item, it); edit = null }) { edit = null }
@@ -184,7 +187,7 @@ private fun NumberSheet(e: Edit, current: Long?, onSave: (Long) -> Unit, onDismi
     val kind = e.item.kind as GlassesSettings.Number
     var text by remember { mutableStateOf(current?.toString().orEmpty()) }
     val value = text.toLongOrNull()?.takeIf { it in kind.min..kind.max }
-    XSheet(onDismiss, splitNote(e.item.label).first) {
+    XSheet(onDismiss, splitNote(stringResource(e.item.label)).first) {
         Text(stringResource(R.string.set_raw_value_hint, kind.min, kind.max),
             style = MaterialTheme.typography.bodySmall, color = Xiao.colors.warn)
         XTextField(text, { text = it }, stringResource(R.string.set_value), mono = true, keyboardType = KeyboardType.Number)

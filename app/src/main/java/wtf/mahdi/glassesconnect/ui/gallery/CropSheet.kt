@@ -69,7 +69,7 @@ fun CropSheet(
         Text(stringResource(R.string.gallery_zoom), style = MaterialTheme.typography.labelLarge, color = c.muted)
         ChipRow(CropSpec.zooms.map(CropSpec::zoomLabel), CropSpec.zooms.indexOf(spec.zoom)) { spec = spec.copy(zoom = CropSpec.zooms[it]) }
         Text(stringResource(R.string.gallery_shape), style = MaterialTheme.typography.labelLarge, color = c.muted)
-        ChipRow(CropSpec.Aspect.entries.map { it.label }, spec.aspect.ordinal) { spec = spec.copy(aspect = CropSpec.Aspect.entries[it]) }
+        ChipRow(CropSpec.Aspect.entries.map { if (it == CropSpec.Aspect.Original) stringResource(R.string.gallery_crop_original) else it.label }, spec.aspect.ordinal) { spec = spec.copy(aspect = CropSpec.Aspect.entries[it]) }
         val r = spec.rect(w, h)
         Text(if (spec.isNone) stringResource(R.string.gallery_pick_zoom_shape) else stringResource(R.string.gallery_output_size, r[2], r[3]) + if (width <= 0) stringResource(R.string.gallery_from_photo, w, h) else "",
             style = MaterialTheme.typography.bodySmall, color = c.muted)
