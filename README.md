@@ -18,18 +18,14 @@ without the official, China-only app, *and* turn them into a peripheral for any 
 `glasses_speak`, `glasses_capture_photo`, `glasses_record_start/stop`, `glasses_sync`, `glasses_logs`.
 Any MCP-capable agent drives the glasses with one line:
 
-```sh
-hermes mcp add glasses --url http://<phone-ip>:8787/mcp --auth header
-```
+Any MCP-capable agent can connect; the endpoint and token are shown on the Agent Bridge screen. (In Hermes: add `mcp_servers.xiaolink` with the URL and an `Authorization: Bearer <token>` header.)
 
-Management UI under **More → Agent Bridge**: toggle, LAN endpoint list, port/token, release settings,
-in-app language picker (System / English / Simplified Chinese).
+Management UI under **More → Agent Bridge**: toggle, LAN endpoint list, port/token, voice/webhook settings, glasses storage options. The in-app language picker (System / English / Simplified Chinese) lives under **Settings**.
 
 **2. Voice turns with your own agent** — long-press the temple: the app captures the glasses mic stream,
 ends the turn on silence (or a second press — walkie-talkie style), and POSTs the WAV to **your webhook**
 (HMAC-SHA256 signed). Your agent transcribes, does the work, and the answer is spoken back through the
-glasses speakers (TTS → A2DP). Chained capture windows work around the glasses' ~5 s mic timeout;
-120 s cap; three ways to end a turn.
+glasses speakers (TTS → A2DP). Chained capture windows work around the glasses firmware's ~5 s mic timeout. A turn ends three ways: go quiet past the silence timeout (default 2.5 s), press the temple again to send immediately, or hit the max length (default 120 s) — all tunable under Agent Bridge → Advanced.
 
 **3. Full localization** — English + Simplified Chinese (500+ string pairs), with an in-app language picker.
 
@@ -62,7 +58,7 @@ Fork of [mahdi-malv/xiaolink](https://github.com/mahdi-malv/xiaolink); everythin
 | Agent Bridge: embedded MCP server (9 tools, LAN + token) | Works |
 | Voice turns routed to your own agent via signed webhook | Works |
 | English / Simplified Chinese UI, in-app language picker | Works |
-| Optional auto-clean of MD5-verified glasses files (official app behavior) | Works |
+| Optional auto-clean of MD5-verified glasses files (official app behavior) | Untested |
 
 The full list is in the app: **More → Roadmap**.
 
