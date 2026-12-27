@@ -10,8 +10,8 @@ import java.util.concurrent.TimeUnit
  * HTTP file API the sync download uses (`GET /v1/files/<url>` -> `DELETE /v1/files/?id=<id>`),
  * after the synced copy has passed its MD5 check and is saved on the phone.
  *
- * The manual `glasses_release_files` MCP tool keeps its own (guarded, min-age) delete path in
- * AgentBridge; this file is only the raw HTTP call used by the automatic mode.
+ * Called from GlassesController's sync loop via AgentBridge.releaseNow: by auto-clean (every sync)
+ * and by the "Clean up now" sync (cleanVerified); the agent has no delete tool.
  */
 
 /** 10 s end-to-end budget for one DELETE (connect + write + read); a failure only logs. */

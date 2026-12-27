@@ -21,11 +21,6 @@
     <string name="bridge_reveal">Reveal</string>
     <string name="bridge_regenerate">Regenerate</string>
     <string name="bridge_section_release">Glasses storage</string>
-    <string name="bridge_release_title">Allow the agent to delete verified files via MCP</string>
-    <string name="bridge_release_sub">When on, your agent can clean up with the release_files tool, with the 30-minute guard</string>
-    <string name="bridge_min_age">Minimum age (minutes)</string>
-    <string name="bridge_min_age_hint">Skip files newer than this</string>
-    <string name="bridge_save_min_age">Save minimum age</string>
     <string name="bridge_section_connect">Connect</string>
     <string name="bridge_connect_hint">Connect from your agent: hermes mcp add glasses --url http://&lt;phone-ip>:%1$d/mcp</string>
     <string name="bridge_regen_title">Regenerate token?</string>
@@ -51,8 +46,11 @@
     <!-- AGENT-BRIDGE: voice VAD threshold (Advanced) -->
     <string name="bridge_voice_rms_threshold">Voice threshold (RMS)</string>
     <string name="bridge_voice_rms_threshold_hint">Reference: silence 1-10, speech 30-358 (tune it from rmsMax in the log). Default 20.</string>
-    <!-- AGENT-BRIDGE (r8): storage block wording — originals kept, auto-clean + agent cleanup tool switches -->
-    <string name="bridge_release_note">Glasses originals are kept by default; nothing is deleted automatically.</string>
+    <!-- AGENT-BRIDGE (r8): storage block wording — originals kept; auto-clean consequence -->
+    <string name="bridge_release_note">Glasses originals are kept by default, so you can switch back to the official app and sync to Xiaomi Cloud anytime</string>
     <string name="bridge_auto_clean_title">Auto-clean</string>
-    <string name="bridge_auto_clean_sub">Delete originals from the glasses after a verified sync (the official app\'s default; off by default here)</string>
+    <string name="bridge_auto_clean_sub">Delete originals after a verified sync, same as the official app; deleted files can no longer sync via the official app</string>
+    <!-- AGENT-BRIDGE (r9): "Clean up now" — one sync that also deletes files with a phone-verified copy from the glasses -->
+    <string name="bridge_clean_now">Clean up now</string>
+    <string name="bridge_clean_now_sub">Sync, then delete files on the glasses that already have a phone-verified copy. Unsynced originals are left alone.</string>
 </resources>

@@ -34,6 +34,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import wtf.mahdi.glassesconnect.GlassesController
 import wtf.mahdi.glassesconnect.R
 import wtf.mahdi.glassesconnect.agentbridge.AgentBridge
 import wtf.mahdi.glassesconnect.agentbridge.BridgeSettings
@@ -56,7 +58,7 @@ import java.util.UUID
 
 /**
  * Agent Bridge (MCP) management screen: on/off switch, live server status, LAN endpoints, port,
- * token and the glasses-release guards. Reads the live server from [AgentBridge.snapshot] and
+ * token and the glasses storage option. Reads the live server from [AgentBridge.snapshot] and
  * writes [BridgeSettings]; port/token changes restart the server through [AgentBridge.restart].
  */
 @Composable
@@ -67,6 +69,10 @@ fun BridgeScreen() {
     val clipboard = LocalClipboardManager.current
     val c = Xiao.colors
     val settings = remember { BridgeSettings(context.applicationContext) }
+    // AGENT-BRIDGE (r9): live glasses state — enables "Clean up now" and shows the shared syncStatus.
+    val controller = remember { GlassesController.get(context.applicationContext) }
+    val glasses by controller.ui.collectAsStateWithLifecycle()
+    var cleanRequested by rememberSaveable { mutableStateOf(false) } // AGENT-BRIDGE (r9): show progress after the button
 
     var tick by remember { mutableIntStateOf(0) }
     val refresh: () -> Unit = { tick++ }
@@ -75,7 +81,6 @@ fun BridgeScreen() {
     val activePort = if (state.running) state.boundPort else state.port
 
     var portText by rememberSaveable(state.port) { mutableStateOf(state.port.toString()) }
-    var minAgeText by rememberSaveable(state.releaseMinAgeMinutes) { mutableStateOf(state.releaseMinAgeMinutes.toString()) }
     var reveal by rememberSaveable { mutableStateOf(false) }
     var confirmRegen by rememberSaveable { mutableStateOf(false) }
     // Voice section: written to BridgeSettings as they change; read by AgentBridge.wantsVoice / VoiceTurn.
@@ -222,7 +227,7 @@ fun BridgeScreen() {
 
             HorizontalDivider(Modifier.padding(top = 10.dp), color = c.line, thickness = 1.dp)
             SectionLabel(stringResource(R.string.bridge_section_release))
-            // AGENT-BRIDGE (r8): storage note — originals are kept by default, nothing is deleted automatically.
+            // AGENT-BRIDGE (r8/r9): storage note — originals are kept by default; only auto-clean and "Clean up now" delete verified copies.
             Text(
                 stringResource(R.string.bridge_release_note),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
@@ -242,34 +247,30 @@ fun BridgeScreen() {
                         },
                     )
                 }
-                row {
-                    SwitchRow(
-                        stringResource(R.string.bridge_release_title),
-                        stringResource(R.string.bridge_release_sub),
-                        checked = state.releaseEnabled,
-                        onChange = { on ->
-                            settings.releaseEnabled = on
-                            refresh()
-                            snack(if (on) "Release enabled" else "Release disabled")
-                        },
-                    )
-                }
             }
-            XTextField(minAgeText, { value -> minAgeText = value.filter { it.isDigit() } }, stringResource(R.string.bridge_min_age), mono = true, keyboardType = KeyboardType.Number)
+            // AGENT-BRIDGE (r9): "Clean up now" — one sync that also deletes originals already verified on the phone.
+            XButton(
+                stringResource(R.string.bridge_clean_now),
+                {
+                    cleanRequested = true
+                    controller.syncGallery(cleanVerified = true)
+                },
+                Modifier.fillMaxWidth(),
+                enabled = glasses.ready && !glasses.syncing,
+                tone = Tone.Ghost,
+            )
             Text(
-                stringResource(R.string.bridge_min_age_hint),
+                stringResource(R.string.bridge_clean_now_sub),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
-            XButton(stringResource(R.string.bridge_save_min_age), {
-                val minutes = minAgeText.trim().toIntOrNull()
-                if (minutes == null || minutes < 0) {
-                    snack("Minimum age must be 0 or more")
-                } else {
-                    settings.releaseMinAgeMinutes = minutes
-                    refresh()
-                    snack("Minimum age saved ($minutes minutes)")
-                }
-            }, Modifier.fillMaxWidth(), tone = Tone.Ghost)
+            // AGENT-BRIDGE (r9): progress is the shared syncStatus; the last line ends with "released N".
+            if ((glasses.syncing || cleanRequested) && glasses.syncStatus.isNotEmpty()) {
+                Text(
+                    glasses.syncStatus,
+                    Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall,
+                    color = if (glasses.syncStatus.startsWith("Failed")) c.rec else c.muted,
+                )
+            }
 
             HorizontalDivider(Modifier.padding(top = 10.dp), color = c.line, thickness = 1.dp)
             SectionLabel(stringResource(R.string.bridge_section_voice))

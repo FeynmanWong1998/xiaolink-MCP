@@ -17,7 +17,6 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import android.util.Log
-import androidx.annotation.RequiresApi
 import io.agentbridge.mcp.Json
 import io.agentbridge.mcp.McpServer
 import io.agentbridge.mcp.Route
@@ -26,19 +25,12 @@ import io.agentbridge.mcp.Tool
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import wtf.mahdi.glassesconnect.GallerySaver
 import wtf.mahdi.glassesconnect.GlassesController
-import wtf.mahdi.glassesconnect.MediaSync
-import wtf.mahdi.glassesconnect.UiState
 import wtf.mahdi.glassesconnect.protocol.GlassesCommands
-import wtf.mahdi.glassesconnect.protocol.GlassesEvents
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.net.URL
-import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Calendar
 import java.util.Locale
@@ -46,7 +38,7 @@ import java.util.Locale
 /**
  * Hosts the local MCP server ([McpServer] from the :mcp module) inside the app process.
  *
- * [GlassesService.onCreate] calls [start]. It exposes ten `glasses_*` tools over `POST /mcp`
+ * [GlassesService.onCreate] calls [start]. It exposes nine `glasses_*` tools over `POST /mcp`
  * and `GET /files` (gallery bytes, with the server's HTTP Range support). Every request needs
  * `Authorization: Bearer <token>` (the BridgeSettings token).
  *
@@ -56,9 +48,7 @@ import java.util.Locale
  */
 object AgentBridge {
     private const val TAG = "AgentBridge"
-    private const val DELETE_PORT = 8080
     private const val PULL_DEFAULT_BYTES = 8L * 1024 * 1024
-    private const val P2P_JOIN_TIMEOUT_MS = 45_000L
     private const val TTS_INIT_TIMEOUT_MS = 10_000L
     private const val TTS_SYNTH_TIMEOUT_MS = 20_000L
     // AGENT-BRIDGE: glasses_logs + white-light defensive guards
@@ -87,8 +77,6 @@ object AgentBridge {
         val enabled: Boolean,
         val port: Int,
         val token: String,
-        val releaseEnabled: Boolean,
-        val releaseMinAgeMinutes: Int,
         val error: String?,
     )
 
@@ -107,8 +95,6 @@ object AgentBridge {
             enabled = settings.enabled,
             port = settings.port,
             token = settings.token,
-            releaseEnabled = settings.releaseEnabled,
-            releaseMinAgeMinutes = settings.releaseMinAgeMinutes,
             error = lastError,
         )
     }
@@ -134,9 +120,6 @@ object AgentBridge {
         stateListener?.let { runCatching { it() } }
     }
 
-    /** Completed by [onP2p] with the glasses' Wi-Fi Direct IP; awaited by glasses_release_files. */
-    @Volatile private var p2pWaiter: CompletableDeferred<String>? = null
-
     private val speechLock = Any()
     private var speechPlayer: MediaPlayer? = null
     private var speechFile: File? = null
@@ -153,7 +136,7 @@ object AgentBridge {
         }
         synchronized(this) {
             if (server != null) return
-            val tools = tools(app, settings)
+            val tools = tools(app)
             val routes = listOf(filesRoute(app))
             val instance = McpServer(
                 port = settings.port.coerceIn(0, 65535),
@@ -200,8 +183,6 @@ object AgentBridge {
         }
         runCatching { voiceTurnInstance?.stop() }
         voiceTurnInstance = null
-        p2pWaiter?.completeExceptionally(IllegalStateException("agent bridge stopped"))
-        p2pWaiter = null
         synchronized(speechLock) {
             runCatching { speechPlayer?.release() }
             speechPlayer = null
@@ -209,17 +190,6 @@ object AgentBridge {
             speechFile = null
         }
         notifyState()
-    }
-
-    /**
-     * Remembers the glasses' Wi-Fi Direct IP from a P2pResult event. Called from
-     * GlassesController (the single AGENT-BRIDGE hook beside `p2pResult?.complete(event)`),
-     * because p2pResult is private and only non-null while syncGallery runs.
-     */
-    @JvmStatic
-    fun onP2p(ip: String) {
-        if (ip.isBlank()) return
-        p2pWaiter?.complete(ip)
     }
 
     // ------------------------------------------------------------- voice (F6)
@@ -287,9 +257,10 @@ object AgentBridge {
     }
 
     /**
-     * AGENT-BRIDGE (r8): deletes one already-verified file from the glasses ([deleteOnGlasses]) and
-     * logs "Released <name> from glasses". Never throws; returns true when the glasses answered 2xx,
-     * false otherwise (a failed delete must not abort the sync).
+     * AGENT-BRIDGE (r8/r9): deletes one already-verified file from the glasses ([deleteOnGlasses]) and
+     * logs "Released <name> from glasses". Called by the auto-clean sync and by the "Clean up now"
+     * sync (GlassesController.syncGallery(cleanVerified = true)). Never throws; returns true when the
+     * glasses answered 2xx, false otherwise (a failed delete must not abort the sync).
      */
     @JvmStatic
     fun releaseNow(baseUrl: String, id: String, name: String): Boolean {
@@ -300,8 +271,8 @@ object AgentBridge {
             ctx?.let { runCatching { GlassesController.get(it).log("Released $name from glasses") } }
             return true
         }
-        Log.w(TAG, "Auto-release failed for $name ($id) at $baseUrl")
-        ctx?.let { runCatching { GlassesController.get(it).log("Auto-release failed for $name ($id)") } }
+        Log.w(TAG, "Release failed for $name ($id) at $baseUrl")
+        ctx?.let { runCatching { GlassesController.get(it).log("Release failed for $name ($id)") } }
         return false
     }
 
@@ -419,7 +390,7 @@ object AgentBridge {
 
     // ------------------------------------------------------------------ tools
 
-    private fun tools(ctx: Context, settings: BridgeSettings): List<Tool> = listOf(
+    private fun tools(ctx: Context): List<Tool> = listOf(
         Tool(
             "glasses_status",
             "Snapshot: connection (state, ready), battery, charging (BatteryManager), recording " +
@@ -475,18 +446,7 @@ object AgentBridge {
                 "syncing/syncStatus; files land in MediaStore as they arrive.",
             schema(),
         ) { sync(ctx) },
-        Tool(
-            "glasses_release_files",
-            "Deletes already-synced files from the glasses to free space. Disabled unless releaseEnabled=true. " +
-                "Guards per MediaStore _ID: phone gallery copy exists with the same size, DATE_TAKEN/DATE_ADDED " +
-                "is at least releaseMinAgeMinutes old, and the glasses identifier is resolved by DISPLAY_NAME. " +
-                "Unsafe or unknown entries are skipped and reported. Returns {released, skipped}.",
-            schema(
-                "ids" to intArrayProp("MediaStore _IDs (from glasses_list_files) to release from the glasses."),
-                required = listOf("ids"),
-            ),
-        ) { args -> releaseFiles(ctx, settings, args) },
-        // AGENT-BRIDGE: tenth tool — read-only snapshot of the in-app log buffer (same lines as Developer -> Log).
+        // AGENT-BRIDGE: ninth tool — read-only snapshot of the in-app log buffer (same lines as Developer -> Log).
         Tool(
             "glasses_logs",
             "Returns the most recent app log lines, each prefixed with a HH:mm:ss timestamp and ordered oldest to " +
@@ -503,7 +463,7 @@ object AgentBridge {
     // ------------------------------------------------------------ glasses_logs
 
     /**
-     * Read-only view of GlassesController's log buffer ([UiState.log], last 300 lines, each
+     * Read-only view of GlassesController's log buffer (ui.log, last 300 lines, each
      * "HH:mm:ss text"). [lines] caps the newest lines returned; [filter] is an optional
      * case-insensitive substring applied first. Nothing is cleared or modified.
      */
@@ -860,179 +820,6 @@ object AgentBridge {
         changesDevice = true,
     ) { GlassesCommands.record(start) }
 
-    // ---------------------------------------------------- glasses_release_files
-
-    private data class ReleaseCandidate(val id: Long, val name: String, val identifier: String)
-
-    private fun releaseFiles(ctx: Context, settings: BridgeSettings, args: Json.Obj): Json.Obj {
-        if (!settings.releaseEnabled) {
-            throw IllegalStateException(
-                "release-files is disabled (agentbridge releaseEnabled=false). Enable it and set " +
-                    "releaseMinAgeMinutes before deleting files from the glasses; the delete cannot be undone.",
-            )
-        }
-        val ids = args.requiredIdArray("ids")
-        val controller = GlassesController.get(ctx)
-        val ui = controller.ui.value
-        if (!ui.ready) throw IllegalStateException("glasses not connected (${ui.state})")
-        if (ui.syncing) throw IllegalStateException("gallery sync is running; wait for it to finish before releasing files")
-
-        val now = System.currentTimeMillis()
-        val minAgeMinutes = settings.releaseMinAgeMinutes.coerceAtLeast(0)
-        val minAgeMs = minAgeMinutes * 60_000L
-        val gallery = GallerySaver(ctx)
-        val released = Json.Arr()
-        val skipped = Json.Arr()
-        val candidates = mutableListOf<ReleaseCandidate>()
-
-        for (id in ids) {
-            val row = findRow(ctx, id)
-            if (row == null) {
-                skipped.items.add(skip(id, "#$id", "no MediaStore item with this _ID in the GlassesConnect folder"))
-                continue
-            }
-            // MediaStore _ID is not the glasses identifier: map DISPLAY_NAME back to a reported MediaFile.
-            val glassesFile = glassesMediaFor(ui, row.name)
-            if (glassesFile == null) {
-                skipped.items.add(skip(id, row.name, "no matching glasses media entry (cannot resolve the glasses identifier)"))
-                continue
-            }
-            if (!gallery.exists(GallerySaver.fileName(row.name))) {
-                skipped.items.add(skip(id, row.name, "phone gallery copy not found (refusing to delete an unsynced file)"))
-                continue
-            }
-            if (row.size != glassesFile.size) {
-                skipped.items.add(skip(id, row.name, "size mismatch (phone ${row.size} B, glasses ${glassesFile.size} B)"))
-                continue
-            }
-            val stamp = newestMillis(row.dateTaken, row.dateAdded)
-            if (stamp <= 0) {
-                skipped.items.add(skip(id, row.name, "no DATE_TAKEN/DATE_ADDED timestamp"))
-                continue
-            }
-            val ageMs = now - stamp
-            if (ageMs < minAgeMs) {
-                skipped.items.add(skip(id, row.name, "younger than releaseMinAgeMinutes=$minAgeMinutes (age ${ageMs / 1000}s)"))
-                continue
-            }
-            candidates += ReleaseCandidate(id, row.name, glassesFile.id)
-        }
-        if (candidates.isEmpty()) return obj("released" to released, "skipped" to skipped)
-        if (Build.VERSION.SDK_INT >= 29) {
-            return runBlocking { releaseOverP2p(ctx, controller, candidates, released, skipped) }
-        }
-        throw IllegalStateException("release-files needs Android 10+ (Wi-Fi Direct media sync)")
-    }
-
-    /**
-     * Opens its own Wi-Fi Direct group (like syncGallery), waits for the glasses' P2pResult
-     * (delivered through [onP2p]), DELETEs each verified identifier and removes the group again.
-     */
-    @RequiresApi(29)
-    private suspend fun releaseOverP2p(
-        ctx: Context,
-        controller: GlassesController,
-        candidates: List<ReleaseCandidate>,
-        released: Json.Arr,
-        skipped: Json.Arr,
-    ): Json.Obj {
-        val sync = runCatching { MediaSync(ctx) }
-            .getOrElse { throw IllegalStateException("Wi-Fi Direct unavailable: ${it.message}", it) }
-        val waiter = CompletableDeferred<String>()
-        try {
-            val group = sync.createGroup()
-            p2pWaiter = waiter
-            controller.send(
-                GlassesCommands.Command(
-                    key = "agentbridge_p2p",
-                    title = "Enable Wi-Fi Direct P2P",
-                    type = 2,
-                    id = 99,
-                    explanation = "Glasses MCP bridge: EnableWiFiP2PGC",
-                    changesDevice = true,
-                ) { GlassesCommands.enableP2p(group.ssid, group.password, group.frequency) },
-            )
-            val ip = withTimeoutOrNull(P2P_JOIN_TIMEOUT_MS) { waiter.await() }
-                ?: throw IllegalStateException(
-                    "glasses did not join the Wi-Fi Direct group within ${P2P_JOIN_TIMEOUT_MS / 1000}s",
-                )
-            for (candidate in candidates) {
-                val (ok, detail) = deleteRemote(ip, candidate.identifier)
-                if (ok) {
-                    released.items.add(
-                        obj(
-                            "id" to num(candidate.id),
-                            "name" to Json.Str(candidate.name),
-                            "identifier" to Json.Str(candidate.identifier),
-                        ),
-                    )
-                } else {
-                    skipped.items.add(skip(candidate.id, candidate.name, "DELETE failed: $detail"))
-                }
-            }
-        } finally {
-            if (p2pWaiter === waiter) p2pWaiter = null
-            waiter.completeExceptionally(IllegalStateException("release finished"))
-            runCatching { sync.removeGroup() }
-            runCatching { sync.close() }
-        }
-        return obj("released" to released, "skipped" to skipped)
-    }
-
-    private fun deleteRemote(ip: String, identifier: String): Pair<Boolean, String> {
-        val url = "http://$ip:$DELETE_PORT/v1/files/?id=" + URLEncoder.encode(identifier, "UTF-8")
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "DELETE"
-            connectTimeout = 5_000
-            readTimeout = 15_000
-            useCaches = false
-        }
-        return try {
-            val code = connection.responseCode
-            val body = runCatching {
-                (if (code in 200..299) connection.inputStream else connection.errorStream)
-                    ?.bufferedReader()?.use { it.readText() }
-            }.getOrNull().orEmpty().trim()
-            if (code in 200..299) true to "HTTP $code"
-            else false to ("HTTP $code" + if (body.isEmpty()) "" else ": ${body.take(200)}")
-        } catch (e: Exception) {
-            false to (e.message ?: e.javaClass.simpleName)
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    /** Maps a MediaStore DISPLAY_NAME back to the glasses MediaFile (its [GlassesEvents.MediaFile.id] is the identifier). */
-    private fun glassesMediaFor(ui: UiState, displayName: String): GlassesEvents.MediaFile? {
-        fun matches(file: GlassesEvents.MediaFile): Boolean {
-            if (file.id == displayName) return true
-            if (GallerySaver.fileName(file.id) == displayName) return true
-            val base = file.id.substringAfterLast('/')
-            return base != file.id && GallerySaver.fileName(base) == displayName
-        }
-        return ui.media.firstOrNull(::matches) ?: ui.pending.firstOrNull(::matches)
-    }
-
-    /**
-     * Age of a gallery item, using the newest of DATE_TAKEN and DATE_ADDED so the
-     * releaseMinAgeMinutes guard must pass on both clocks.
-     */
-    private fun newestMillis(dateTaken: Long, dateAddedSeconds: Long): Long {
-        val added = if (dateAddedSeconds > 0) dateAddedSeconds * 1000L else 0L
-        val taken = when {
-            dateTaken <= 0 -> 0L
-            dateTaken > 100_000_000_000L -> dateTaken
-            else -> dateTaken * 1000L
-        }
-        return maxOf(added, taken)
-    }
-
-    private fun skip(id: Long, name: String, reason: String): Json.Obj = obj(
-        "id" to num(id),
-        "name" to Json.Str(name),
-        "reason" to Json.Str(reason),
-    )
-
     // ------------------------------------------------------------- MediaStore
 
     private data class MediaRow(
@@ -1201,23 +988,6 @@ object AgentBridge {
         return value.value
     }
 
-    private fun Json.Obj.requiredIdArray(key: String): List<Long> {
-        val array = entries[key] as? Json.Arr
-            ?: throw IllegalArgumentException("Argument '$key' must be an array of MediaStore _ID integers")
-        if (array.items.isEmpty()) throw IllegalArgumentException("Argument '$key' must not be empty")
-        return array.items.map { item ->
-            when (item) {
-                is Json.Num -> {
-                    if (!item.isIntegral) throw IllegalArgumentException("'$key' must contain only integers")
-                    item.toLong()
-                }
-                is Json.Str -> item.value.trim().toLongOrNull()
-                    ?: throw IllegalArgumentException("'$key' must contain only integers, got '${item.value}'")
-                else -> throw IllegalArgumentException("'$key' must contain only integers")
-            }
-        }.distinct()
-    }
-
     private fun schema(vararg properties: Pair<String, Json.Obj>, required: List<String> = emptyList()): Json.Obj {
         val props = LinkedHashMap<String, Json>()
         for ((name, value) in properties) props[name] = value
@@ -1234,10 +1004,4 @@ object AgentBridge {
 
     private fun strProp(description: String): Json.Obj =
         obj("type" to Json.Str("string"), "description" to Json.Str(description))
-
-    private fun intArrayProp(description: String): Json.Obj = obj(
-        "type" to Json.Str("array"),
-        "items" to obj("type" to Json.Str("integer")),
-        "description" to Json.Str(description),
-    )
 }

@@ -581,7 +581,6 @@ class GlassesController private constructor(private val app: Application) {
             GlassesCommands.misDid = did; prefs.edit().putString("mis_did", did).apply(); log("MIS did = $did")
         }
         if (event is GlassesEvents.P2pResult) p2pResult?.complete(event)
-        if (event is GlassesEvents.P2pResult) wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onP2p(event.ip) // AGENT-BRIDGE: share the active P2P ip with release-files
         when (event) {
             is GlassesEvents.WifiResult -> _ui.update { it.copy(stream = it.stream.copy(wifi = event.summary.removePrefix("Wi-Fi result "))) }
             is GlassesEvents.LiveModes -> _ui.update { it.copy(stream = it.stream.copy(modes = "supported ${event.supported}, current ${event.current}")) }
@@ -761,9 +760,14 @@ class GlassesController private constructor(private val app: Application) {
 
     /**
      * Full-size sync: Wi-Fi Direct group -> EnableWiFiP2PGC -> HTTP list -> download new plain files -> gallery.
-     * Never deletes from the glasses (the official app sends DELETE /v1/files/?id=...; we skip it).
+     *
+     * Glasses originals are kept by default. Only verified copies are ever deleted (the official
+     * app's DELETE /v1/files/?id=...): files whose copy is already in the phone gallery, and files
+     * whose download passed the MD5 check and was saved in this run. That happens when auto-clean is
+     * on (every sync) or when the user presses "Clean up now" ([cleanVerified] = true). Unsynced or
+     * unsupported entries (failed download, skipped folder) are never deleted.
      */
-    fun syncGallery() {
+    fun syncGallery(cleanVerified: Boolean = false) {
         if (_ui.value.syncing) return
         val s = session ?: return log("Not connected")
         if (Build.VERSION.SDK_INT < 29) return syncStatus("Needs Android 10+")
@@ -780,6 +784,7 @@ class GlassesController private constructor(private val app: Application) {
                 s.send(GlassesCommands.enableP2p(group.ssid, group.password, group.frequency))
                 val result = kotlinx.coroutines.withTimeoutOrNull(45_000) { deferred.await() } ?: error("Glasses did not join (timeout)")
                 if (result.code != 0L || result.ip.isEmpty()) error("Glasses refused: ${GlassesEvents.P2P_CODES[result.code] ?: "code ${result.code}"}")
+                val httpBase = "http://${result.ip}:8080" // AGENT-BRIDGE (r9): endpoint the release DELETEs go to
                 syncStatus("Listing files on ${result.ip}…")
                 val files = MediaSync.listFiles(result.ip)
                 files.forEach { log("Remote: ${it.name} ${it.mimeType} ${it.size} B id=${it.identifier}") }
@@ -787,18 +792,29 @@ class GlassesController private constructor(private val app: Application) {
                 val todo = mutableListOf<Pair<MediaSync.RemoteFile, MediaSync.RemoteFile>>() // (entry, download)
                 val names = mutableMapOf<MediaSync.RemoteFile, String>()
                 var present = 0; var skipped = 0
+                // AGENT-BRIDGE (r9): entries whose verified copy is already in the phone gallery — only
+                // "Clean up now" deletes them; unsupported entries (pick == null) are never listed here.
+                val cleanPresent = mutableListOf<MediaSync.RemoteFile>()
                 for (f in files) {
                     val pick = if (f.plain) f to f.name
                         else runCatching { MediaSync.pickFromFolder(f, MediaSync.listFolder(result.ip, f)) }
                             .onFailure { log("Folder list failed ${f.name}: ${it.message}") }.getOrNull()
                     when {
                         pick == null -> skipped++
-                        gallery.exists(pick.second) -> present++
+                        gallery.exists(pick.second) -> {
+                            present++
+                            if (cleanVerified) cleanPresent += f
+                        }
                         else -> { todo += f to pick.first; names[pick.first] = pick.second }
                     }
                 }
                 var saved = 0
-                var released = 0 // AGENT-BRIDGE (r8): auto-clean counter
+                var released = 0 // AGENT-BRIDGE (r8/r9): deleted originals (auto-clean + "Clean up now")
+                // AGENT-BRIDGE (r9): "Clean up now" first drops the originals already archived in the gallery.
+                if (cleanVerified) cleanPresent.forEachIndexed { i, entry ->
+                    syncStatus("Cleaning up ${i + 1}/${cleanPresent.size}: ${entry.name}")
+                    if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.releaseNow(httpBase, entry.identifier, entry.name)) released++
+                }
                 todo.forEachIndexed { i, (entry, f) ->
                     val name = names.getValue(f)
                     syncStatus("Downloading ${i + 1}/${todo.size}: $name")
@@ -813,9 +829,9 @@ class GlassesController private constructor(private val app: Application) {
                         val uri = tmp.inputStream().use { gallery.save(name, taken, it) }
                         saved++
                         log("Saved $name (${tmp.length()} B)")
-                        // AGENT-BRIDGE (r8): auto-clean — only after the MD5-verified download was saved
-                        if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsAutoRelease() &&
-                            wtf.mahdi.glassesconnect.agentbridge.AgentBridge.releaseNow("http://${result.ip}:8080", entry.identifier, name))
+                        // AGENT-BRIDGE (r8/r9): auto-clean or "Clean up now" — only after the MD5-verified download was saved
+                        if ((cleanVerified || wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsAutoRelease()) &&
+                            wtf.mahdi.glassesconnect.agentbridge.AgentBridge.releaseNow(httpBase, entry.identifier, name))
                             released++
                         val spec = _ui.value.cropOnSync
                         if (spec != null && !gallery.isAudio(name)) {
@@ -830,7 +846,7 @@ class GlassesController private constructor(private val app: Application) {
                 }
                 syncStatus("Done: $saved saved, $present already in gallery" +
                     (if (skipped > 0) ", $skipped unsupported skipped" else "") +
-                    (if (released > 0) ", released $released" else "")) // AGENT-BRIDGE (r8): auto-clean count
+                    (if (released > 0 || cleanVerified) ", released $released" else "")) // AGENT-BRIDGE (r8/r9): deleted count
                 setPending(_ui.value.pending.filter { it.id !in pendingAtStart })
             } catch (e: Exception) {
                 syncStatus("Failed: ${e.message}")
