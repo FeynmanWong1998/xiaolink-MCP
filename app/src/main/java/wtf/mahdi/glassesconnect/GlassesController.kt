@@ -370,6 +370,8 @@ class GlassesController private constructor(private val app: Application) {
                                 connecting = state == WearSession.State.Negotiating || state == WearSession.State.Authenticating)
                         }
                         if (state == WearSession.State.Ready) {
+                            // AGENT-BRIDGE: clear a stale AIVS state on (re)connect (white-light guard).
+                            wtf.mahdi.glassesconnect.agentbridge.AgentBridge.onGlassesReady()
                             reconnectAttempt = 0
                             newSession.send(GlassesCommands.recordStatus()) // an audio recording may be running already
                             // Official app syncs the clock on connect (TimeSyncHandler); else file names drift.
@@ -796,6 +798,7 @@ class GlassesController private constructor(private val app: Application) {
                     }
                 }
                 var saved = 0
+                var released = 0 // AGENT-BRIDGE (r8): auto-clean counter
                 todo.forEachIndexed { i, (entry, f) ->
                     val name = names.getValue(f)
                     syncStatus("Downloading ${i + 1}/${todo.size}: $name")
@@ -810,6 +813,10 @@ class GlassesController private constructor(private val app: Application) {
                         val uri = tmp.inputStream().use { gallery.save(name, taken, it) }
                         saved++
                         log("Saved $name (${tmp.length()} B)")
+                        // AGENT-BRIDGE (r8): auto-clean — only after the MD5-verified download was saved
+                        if (wtf.mahdi.glassesconnect.agentbridge.AgentBridge.wantsAutoRelease() &&
+                            wtf.mahdi.glassesconnect.agentbridge.AgentBridge.releaseNow("http://${result.ip}:8080", entry.identifier, name))
+                            released++
                         val spec = _ui.value.cropOnSync
                         if (spec != null && !gallery.isAudio(name)) {
                             syncStatus("Cropping ${i + 1}/${todo.size}: $name")
@@ -822,7 +829,8 @@ class GlassesController private constructor(private val app: Application) {
                     } catch (e: Exception) { log("Download failed $name: ${e.message}") } finally { tmp.delete() }
                 }
                 syncStatus("Done: $saved saved, $present already in gallery" +
-                    if (skipped > 0) ", $skipped unsupported skipped" else "")
+                    (if (skipped > 0) ", $skipped unsupported skipped" else "") +
+                    (if (released > 0) ", released $released" else "")) // AGENT-BRIDGE (r8): auto-clean count
                 setPending(_ui.value.pending.filter { it.id !in pendingAtStart })
             } catch (e: Exception) {
                 syncStatus("Failed: ${e.message}")

@@ -85,7 +85,9 @@ fun BridgeScreen() {
     var advanced by rememberSaveable { mutableStateOf(false) }
     var silenceText by rememberSaveable { mutableStateOf(settings.voiceSilenceMs.toString()) }
     var maxSecondsText by rememberSaveable { mutableStateOf(settings.voiceMaxSeconds.toString()) }
+    var thresholdText by rememberSaveable { mutableStateOf(settings.voiceRmsThreshold.toString()) } // AGENT-BRIDGE: VAD threshold
     var voiceChain by rememberSaveable { mutableStateOf(settings.voiceChain) }
+    var autoClean by rememberSaveable { mutableStateOf(settings.autoRelease) } // AGENT-BRIDGE (r8): Auto-clean switch
 
     DisposableEffect(Unit) {
         AgentBridge.setStateListener { tick++ }
@@ -220,7 +222,26 @@ fun BridgeScreen() {
 
             HorizontalDivider(Modifier.padding(top = 10.dp), color = c.line, thickness = 1.dp)
             SectionLabel(stringResource(R.string.bridge_section_release))
+            // AGENT-BRIDGE (r8): storage note — originals are kept by default, nothing is deleted automatically.
+            Text(
+                stringResource(R.string.bridge_release_note),
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
             ListGroup {
+                // AGENT-BRIDGE (r8): auto-clean — official app behaviour: delete the glasses original after a verified sync.
+                row {
+                    SwitchRow(
+                        stringResource(R.string.bridge_auto_clean_title),
+                        stringResource(R.string.bridge_auto_clean_sub),
+                        checked = autoClean,
+                        onChange = { on ->
+                            autoClean = on
+                            settings.autoRelease = on
+                            refresh()
+                            snack(if (on) "Auto-clean on" else "Auto-clean off")
+                        },
+                    )
+                }
                 row {
                     SwitchRow(
                         stringResource(R.string.bridge_release_title),
@@ -318,16 +339,29 @@ fun BridgeScreen() {
                     maxSecondsText, { value -> maxSecondsText = value.filter { it.isDigit() } },
                     stringResource(R.string.bridge_voice_max_seconds), mono = true, keyboardType = KeyboardType.Number,
                 )
+                // AGENT-BRIDGE: user-tunable VAD threshold (BridgeSettings.voiceRmsThreshold, default 20.0).
+                XTextField(
+                    thresholdText, { value -> thresholdText = value.filter { it.isDigit() || it == '.' } },
+                    stringResource(R.string.bridge_voice_rms_threshold), mono = true, keyboardType = KeyboardType.Decimal,
+                )
+                Text(
+                    stringResource(R.string.bridge_voice_rms_threshold_hint),
+                    Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
                 XButton(stringResource(R.string.bridge_voice_save_advanced), {
                     val ms = silenceText.trim().toIntOrNull()
                     val seconds = maxSecondsText.trim().toIntOrNull()
+                    val threshold = thresholdText.trim().toDoubleOrNull()
                     if (ms == null || ms < 200) {
                         snack("Silence must be 200 ms or more")
                     } else if (seconds == null || seconds !in 1..600) {
                         snack("Max length must be 1-600 s")
+                    } else if (threshold == null || !threshold.isFinite() || threshold <= 0.0) {
+                        snack("Voice threshold must be greater than 0")
                     } else {
                         settings.voiceSilenceMs = ms
                         settings.voiceMaxSeconds = seconds
+                        settings.voiceRmsThreshold = threshold
                         refresh()
                         snack("Voice timing saved")
                     }

@@ -75,7 +75,10 @@ fun GalleryScreen() {
     val nothingOnPhone = if (section == 0) st.items.none { it is GalleryItem.Phone } else st.recordings.isEmpty()
 
     val shown = st.items.filter { filter == 0 || (filter == 1) == !it.isVideo }
-    val days = shown.groupBy { dayLabel(it.takenAt) }
+    // AGENT-BRIDGE: day labels resolved here (stringResource), so dayLabel stays a plain function.
+    val todayLabel = stringResource(R.string.gallery_today)
+    val yesterdayLabel = stringResource(R.string.gallery_yesterday)
+    val days = shown.groupBy { dayLabel(it.takenAt, todayLabel, yesterdayLabel) }
     val c = Xiao.colors
 
     Column(Modifier.fillMaxSize()) {
@@ -150,13 +153,14 @@ private fun EmptyGallery() {
     }
 }
 
-internal fun dayLabel(millis: Long): String {
+// AGENT-BRIDGE: day labels are passed in by the composable (already stringResource-resolved).
+internal fun dayLabel(millis: Long, todayLabel: String = "Today", yesterdayLabel: String = "Yesterday"): String {
     val day = Calendar.getInstance().apply { timeInMillis = millis }
     val today = Calendar.getInstance()
     fun same(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     return when {
-        same(day, today) -> "Today"
-        same(day, (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }) -> "Yesterday"
+        same(day, today) -> todayLabel
+        same(day, (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }) -> yesterdayLabel
         day.get(Calendar.YEAR) == today.get(Calendar.YEAR) -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(millis))
         else -> SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))
     }

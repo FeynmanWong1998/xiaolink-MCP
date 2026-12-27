@@ -92,6 +92,8 @@ fun ViewerScreen(startKey: String) {
     val nav = LocalNav.current
     val snack = LocalSnack.current
     LightStatusBarIcons()
+    // AGENT-BRIDGE: hoisted out of the onClick lambda so the snack uses a localized string.
+    val noAppMessage = stringResource(R.string.gallery_no_app_open)
 
     val start = remember { items.indexOfFirst { it.key == startKey }.coerceAtLeast(0) }
     val pager = rememberPagerState(start) { items.size }
@@ -143,7 +145,7 @@ fun ViewerScreen(startKey: String) {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it.uri, if (it.isVideo) "video/*" else "image/*")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                    }.onFailure { snack("No app can open this file") }
+                    }.onFailure { snack(noAppMessage) }
                 }
             }
         }
@@ -286,10 +288,17 @@ private fun LightStatusBarIcons() {
     }
 }
 
-private fun meta(item: GalleryItem) = when (item) {
-    is GalleryItem.Phone -> listOfNotNull(if (item.isVideo) "Video" else "Photo",
-        if (item.width > 0) "${item.width} × ${item.height}" else null, item.durationMs?.let(::formatDuration)).joinToString(" · ")
-    is GalleryItem.Glasses -> (if (item.isVideo) "Video" else "Photo") + " · on the glasses"
+// AGENT-BRIDGE: @Composable so the Video/Photo and "on the glasses" parts come from string resources.
+@Composable
+private fun meta(item: GalleryItem): String {
+    val video = stringResource(R.string.gallery_media_video)
+    val photo = stringResource(R.string.gallery_media_photo)
+    val kind = if (item.isVideo) video else photo
+    return when (item) {
+        is GalleryItem.Phone -> listOfNotNull(kind,
+            if (item.width > 0) "${item.width} × ${item.height}" else null, item.durationMs?.let(::formatDuration)).joinToString(" · ")
+        is GalleryItem.Glasses -> stringResource(R.string.gallery_meta_on_glasses, kind)
+    }
 }
 
 private fun details(item: GalleryItem) = when (item) {

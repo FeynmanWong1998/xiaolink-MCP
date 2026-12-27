@@ -26,4 +26,7 @@
     <string name="ai_not_transcribed">（未转写）</string>
     <string name="ai_photo_desc">Gemini 查看的照片</string>
     <string name="ai_photo_saved">照片已保存 · 打开相册</string>
+    <!-- AGENT-BRIDGE: AI session day headers -->
+    <string name="ai_session_today">今天 %1$s</string>
+    <string name="ai_session_yesterday">昨天 %1$s</string>
 </resources>

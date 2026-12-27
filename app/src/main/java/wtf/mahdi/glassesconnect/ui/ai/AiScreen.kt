@@ -215,13 +215,16 @@ private fun TurnView(turn: AiTurn, onPhoto: (String) -> Unit, onGallery: () -> U
     }
 }
 
-/** "Today, 14:03", "Yesterday, 09:12" or "Mon 13 Oct, 23:05". */
+/** "Today, 14:03", "Yesterday, 09:12" or "Mon 13 Oct, 23:05". AGENT-BRIDGE: today/yesterday localized. */
+@Composable
 private fun sessionTitle(time: Long): String {
     val day = { t: Long -> Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) } }
     val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(time))
+    val todayTitle = stringResource(R.string.ai_session_today, clock)
+    val yesterdayTitle = stringResource(R.string.ai_session_yesterday, clock)
     return when (day(System.currentTimeMillis()) - day(time)) {
-        0 -> "Today, $clock"
-        1 -> "Yesterday, $clock"
+        0 -> todayTitle
+        1 -> yesterdayTitle
         else -> SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault()).format(Date(time))
     }
 }

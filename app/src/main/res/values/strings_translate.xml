@@ -12,4 +12,25 @@
     <string name="translate_stop">Stop</string>
     <string name="translate_start">Start</string>
     <string name="translate_to">Translate to</string>
+    <!-- AGENT-BRIDGE: display labels for the 20 canonical translation target names -->
+    <string name="translate_lang_en">English</string>
+    <string name="translate_lang_da">Danish</string>
+    <string name="translate_lang_fa">Persian</string>
+    <string name="translate_lang_de">German</string>
+    <string name="translate_lang_fr">French</string>
+    <string name="translate_lang_es">Spanish</string>
+    <string name="translate_lang_it">Italian</string>
+    <string name="translate_lang_pt">Portuguese</string>
+    <string name="translate_lang_nl">Dutch</string>
+    <string name="translate_lang_sv">Swedish</string>
+    <string name="translate_lang_no">Norwegian</string>
+    <string name="translate_lang_ar">Arabic</string>
+    <string name="translate_lang_tr">Turkish</string>
+    <string name="translate_lang_ru">Russian</string>
+    <string name="translate_lang_uk">Ukrainian</string>
+    <string name="translate_lang_pl">Polish</string>
+    <string name="translate_lang_zh">Chinese</string>
+    <string name="translate_lang_ja">Japanese</string>
+    <string name="translate_lang_ko">Korean</string>
+    <string name="translate_lang_hi">Hindi</string>
 </resources>

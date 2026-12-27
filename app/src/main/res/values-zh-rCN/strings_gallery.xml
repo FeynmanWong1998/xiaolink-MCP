@@ -53,4 +53,11 @@
     <string name="gallery_on_glasses">在眼镜上</string>
     <string name="gallery_no_recordings">还没有录音</string>
     <string name="gallery_no_recordings_body">在眼镜上双指手势开始录音，然后点「同步」把它复制到本机。</string>
+    <!-- AGENT-BRIDGE: day labels, viewer meta, open-file snack -->
+    <string name="gallery_today">今天</string>
+    <string name="gallery_yesterday">昨天</string>
+    <string name="gallery_media_video">视频</string>
+    <string name="gallery_media_photo">照片</string>
+    <string name="gallery_meta_on_glasses">%1$s · 在眼镜上</string>
+    <string name="gallery_no_app_open">没有能打开此文件的应用</string>
 </resources>

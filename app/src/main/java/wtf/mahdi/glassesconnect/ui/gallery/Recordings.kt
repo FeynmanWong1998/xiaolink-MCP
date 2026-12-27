@@ -200,7 +200,10 @@ private fun EmptyRecordings() {
 @Composable
 private fun title(millis: Long): String {
     val context = LocalContext.current
-    return "${dayLabel(millis)}, ${DateFormat.getTimeFormat(context).format(Date(millis))}"
+    // AGENT-BRIDGE: day labels resolved in the composable and passed to dayLabel.
+    val todayLabel = stringResource(R.string.gallery_today)
+    val yesterdayLabel = stringResource(R.string.gallery_yesterday)
+    return "${dayLabel(millis, todayLabel, yesterdayLabel)}, ${DateFormat.getTimeFormat(context).format(Date(millis))}"
 }
 
 private fun clock(ms: Long): String {

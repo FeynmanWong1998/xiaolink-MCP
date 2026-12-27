@@ -53,4 +53,11 @@
     <string name="gallery_on_glasses">On glasses</string>
     <string name="gallery_no_recordings">No recordings yet</string>
     <string name="gallery_no_recordings_body">Record with the two-finger gesture on the glasses, then tap Sync to copy it to this phone.</string>
+    <!-- AGENT-BRIDGE: day labels, viewer meta, open-file snack -->
+    <string name="gallery_today">Today</string>
+    <string name="gallery_yesterday">Yesterday</string>
+    <string name="gallery_media_video">Video</string>
+    <string name="gallery_media_photo">Photo</string>
+    <string name="gallery_meta_on_glasses">%1$s · on the glasses</string>
+    <string name="gallery_no_app_open">No app can open this file</string>
 </resources>

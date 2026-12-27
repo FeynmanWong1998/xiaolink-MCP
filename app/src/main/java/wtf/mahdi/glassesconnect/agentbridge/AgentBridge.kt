@@ -46,7 +46,7 @@ import java.util.Locale
 /**
  * Hosts the local MCP server ([McpServer] from the :mcp module) inside the app process.
  *
- * [GlassesService.onCreate] calls [start]. It exposes nine `glasses_*` tools over `POST /mcp`
+ * [GlassesService.onCreate] calls [start]. It exposes ten `glasses_*` tools over `POST /mcp`
  * and `GET /files` (gallery bytes, with the server's HTTP Range support). Every request needs
  * `Authorization: Bearer <token>` (the BridgeSettings token).
  *
@@ -61,6 +61,13 @@ object AgentBridge {
     private const val P2P_JOIN_TIMEOUT_MS = 45_000L
     private const val TTS_INIT_TIMEOUT_MS = 10_000L
     private const val TTS_SYNTH_TIMEOUT_MS = 20_000L
+    // AGENT-BRIDGE: glasses_logs + white-light defensive guards
+    private const val LOGS_DEFAULT_LINES = 50L
+    private const val LOGS_MAX_LINES = 300L
+    private const val VOICE_STATUS_RETRY_MS = 100L
+    private const val SPEECH_GUARD_EXTRA_MS = 10_000L
+    /** 16 kHz mono s16le: 32 B per ms (used to estimate a WAV duration when MediaPlayer reports none). */
+    private const val WAV_PCM_BYTES_PER_MS = 32L
 
     @Volatile private var server: McpServer? = null
 
@@ -254,6 +261,50 @@ object AgentBridge {
         voiceTurn(ctx).onGlassesStopCapture()
     }
 
+    /**
+     * AGENT-BRIDGE: the glasses (re)connected (WearSession.State.Ready) -> write AivsStatus Idle (0/0)
+     * once, so a status left over from a dropped link (Speaking/Thinking) cannot stick and light the
+     * white LED. Only when this bridge owns the voice assistant; Gemini keeps its own status flow.
+     */
+    @JvmStatic
+    fun onGlassesReady() {
+        val ctx = appContext ?: return
+        if (!wantsVoice()) return
+        sendVoiceStatusRetry(ctx, 0, 0)
+    }
+
+    // ------------------------------------------------------- auto-release (r8)
+
+    /**
+     * AGENT-BRIDGE (r8): true when auto-clean is on (BridgeSettings.autoRelease, default false =
+     * upstream behaviour). The sync loop then deletes each glasses original right after its
+     * MD5-verified copy has been saved on the phone.
+     */
+    @JvmStatic
+    fun wantsAutoRelease(): Boolean {
+        val ctx = appContext ?: return false
+        return BridgeSettings(ctx).autoRelease
+    }
+
+    /**
+     * AGENT-BRIDGE (r8): deletes one already-verified file from the glasses ([deleteOnGlasses]) and
+     * logs "Released <name> from glasses". Never throws; returns true when the glasses answered 2xx,
+     * false otherwise (a failed delete must not abort the sync).
+     */
+    @JvmStatic
+    fun releaseNow(baseUrl: String, id: String, name: String): Boolean {
+        if (id.isBlank()) return false
+        val ok = deleteOnGlasses(baseUrl, id)
+        val ctx = appContext
+        if (ok) {
+            ctx?.let { runCatching { GlassesController.get(it).log("Released $name from glasses") } }
+            return true
+        }
+        Log.w(TAG, "Auto-release failed for $name ($id) at $baseUrl")
+        ctx?.let { runCatching { GlassesController.get(it).log("Auto-release failed for $name ($id)") } }
+        return false
+    }
+
     private fun voiceTurn(ctx: Context): VoiceTurn = voiceTurnInstance ?: synchronized(voiceLock) {
         voiceTurnInstance ?: VoiceTurn(
             config = {
@@ -264,6 +315,7 @@ object AgentBridge {
                     voiceSilenceMs = s.voiceSilenceMs,
                     voiceMaxSeconds = s.voiceMaxSeconds,
                     voiceChain = s.voiceChain,
+                    voiceRmsThreshold = s.voiceRmsThreshold, // AGENT-BRIDGE: user-tunable VAD threshold
                 )
             },
             sendToGlasses = { packet -> sendVoicePacket(ctx, packet) },
@@ -301,6 +353,28 @@ object AgentBridge {
                 changesDevice = true,
             ) { GlassesCommands.aivsStatus(voice, tts) },
         )
+    }
+
+    /**
+     * AGENT-BRIDGE: AivsStatus write with the defensive retry — when the glasses have no ready session
+     * (or the write throws) the same packet is sent once more [VOICE_STATUS_RETRY_MS] later, so an
+     * Idle (0/0) that raced a reconnect cannot be lost. Returns nothing; failures are only logged.
+     */
+    private fun sendVoiceStatusRetry(ctx: Context, voice: Int, tts: Int) {
+        if (sendVoiceStatusOnce(ctx, voice, tts)) return
+        Handler(Looper.getMainLooper()).postDelayed(
+            { sendVoiceStatusOnce(ctx, voice, tts) },
+            VOICE_STATUS_RETRY_MS,
+        )
+    }
+
+    /** One AivsStatus attempt; false when there is no ready session or the send throws. */
+    private fun sendVoiceStatusOnce(ctx: Context, voice: Int, tts: Int): Boolean {
+        val controller = GlassesController.get(ctx)
+        if (!controller.ui.value.ready) return false
+        return runCatching { sendVoiceStatus(ctx, voice, tts) }
+            .onFailure { Log.w(TAG, "AivsStatus($voice,$tts) write failed: ${it.message}") }
+            .isSuccess
     }
 
     /**
@@ -412,7 +486,43 @@ object AgentBridge {
                 required = listOf("ids"),
             ),
         ) { args -> releaseFiles(ctx, settings, args) },
+        // AGENT-BRIDGE: tenth tool — read-only snapshot of the in-app log buffer (same lines as Developer -> Log).
+        Tool(
+            "glasses_logs",
+            "Returns the most recent app log lines, each prefixed with a HH:mm:ss timestamp and ordered oldest to " +
+                "newest (same buffer as Developer -> Log, capped at ${LOGS_MAX_LINES.toInt()} lines). Read-only: nothing " +
+                "is cleared. Optional 'filter' keeps only lines containing that substring (case-insensitive); " +
+                "'lines' picks how many of the newest matching lines come back (default ${LOGS_DEFAULT_LINES.toInt()}).",
+            schema(
+                "lines" to intProp("How many of the newest lines to return (1-${LOGS_MAX_LINES.toInt()}). Default: ${LOGS_DEFAULT_LINES.toInt()}."),
+                "filter" to strProp("Optional case-insensitive substring; only lines containing it are returned."),
+            ),
+        ) { args -> logs(ctx, args) },
     )
+
+    // ------------------------------------------------------------ glasses_logs
+
+    /**
+     * Read-only view of GlassesController's log buffer ([UiState.log], last 300 lines, each
+     * "HH:mm:ss text"). [lines] caps the newest lines returned; [filter] is an optional
+     * case-insensitive substring applied first. Nothing is cleared or modified.
+     */
+    private fun logs(ctx: Context, args: Json.Obj): Json.Obj {
+        val want = (args.optionalLong("lines") ?: LOGS_DEFAULT_LINES).coerceIn(1L, LOGS_MAX_LINES).toInt()
+        val filter = (args.entries["filter"] as? Json.Str)?.value?.trim().orEmpty()
+        val all = GlassesController.get(ctx).ui.value.log
+        val matched = if (filter.isEmpty()) all else all.filter { it.contains(filter, ignoreCase = true) }
+        val picked = matched.takeLast(want)
+        val out = Json.Arr()
+        for (line in picked) out.items.add(Json.Str(line))
+        return obj(
+            "lines" to out,
+            "count" to num(picked.size.toLong()),
+            "matched" to num(matched.size.toLong()),
+            "total" to num(all.size.toLong()),
+            "filter" to (if (filter.isEmpty()) Json.Null else Json.Str(filter)),
+        )
+    }
 
     // ----------------------------------------------------------- glasses_status
 
@@ -594,7 +704,8 @@ object AgentBridge {
         }
         // AGENT-BRIDGE: AivsStatus Speaking (voice=3, tts=1) before playback, Idle (0/0) when it ends.
         if (wantsVoice()) sendVoiceStatus(ctx, 3, 1)
-        playWav(wav) { if (wantsVoice()) sendVoiceStatus(ctx, 0, 0) }
+        // AGENT-BRIDGE: the Idle write is retried once (100 ms) if the session is briefly not ready.
+        playWav(wav) { if (wantsVoice()) sendVoiceStatusRetry(ctx, 0, 0) }
         return obj("queued" to Json.Bool(true))
     }
 
@@ -638,8 +749,11 @@ object AgentBridge {
             throw IllegalStateException("Cannot prepare speech playback: ${e.message}", e)
         }
         val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+        // AGENT-BRIDGE: white-light guard — playback that never reports onCompletion is still ended.
+        val guardHandler = Handler(Looper.getMainLooper())
         val cleanup: () -> Unit = {
             if (finished.compareAndSet(false, true)) {
+                guardHandler.removeCallbacksAndMessages(null) // AGENT-BRIDGE: drop the pending playback guard
                 runCatching { player.release() }
                 file.delete()
                 synchronized(speechLock) {
@@ -651,7 +765,22 @@ object AgentBridge {
                 runCatching { onDone() }
             }
         }
-        player.setOnPreparedListener { mp -> runCatching { mp.start() }.onFailure { cleanup() } }
+        // AGENT-BRIDGE: fires at duration + 10 s; cleanup() runs onDone(), which writes AivsStatus Idle (0/0).
+        val guard = Runnable {
+            if (!finished.get()) {
+                Log.w(TAG, "Speech playback guard: no onCompletion after duration + ${SPEECH_GUARD_EXTRA_MS / 1000}s; forcing Idle")
+                cleanup()
+            }
+        }
+        player.setOnPreparedListener { mp ->
+            runCatching { mp.start() }.onFailure { cleanup() }
+            // AGENT-BRIDGE: armed when playback starts; the duration comes from MediaPlayer (or the WAV size).
+            if (!finished.get()) {
+                val durationMs = mp.duration.takeIf { it > 0 }?.toLong()
+                    ?: (file.length().coerceAtLeast(0L) / WAV_PCM_BYTES_PER_MS)
+                guardHandler.postDelayed(guard, durationMs + SPEECH_GUARD_EXTRA_MS)
+            }
+        }
         player.setOnCompletionListener { cleanup() }
         player.setOnErrorListener { _, _, _ ->
             cleanup()

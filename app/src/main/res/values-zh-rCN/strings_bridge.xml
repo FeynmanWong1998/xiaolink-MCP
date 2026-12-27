@@ -20,9 +20,9 @@
     <string name="bridge_hide">隐藏</string>
     <string name="bridge_reveal">显示</string>
     <string name="bridge_regenerate">重新生成</string>
-    <string name="bridge_section_release">释放</string>
-    <string name="bridge_release_title">备份后从眼镜删除已验证的副本</string>
-    <string name="bridge_release_sub">仅处理已在本手机上的文件；跳过时长不足最小值的文件</string>
+    <string name="bridge_section_release">眼镜存储</string>
+    <string name="bridge_release_title">允许 Agent 通过 MCP 删除已验证文件</string>
+    <string name="bridge_release_sub">开启后你的 agent 可用 release_files 工具清理，带 30 分钟护栏</string>
     <string name="bridge_min_age">最小时长（分钟）</string>
     <string name="bridge_min_age_hint">跳过比此时长更新的文件</string>
     <string name="bridge_save_min_age">保存最小时长</string>
@@ -48,4 +48,11 @@
     <string name="bridge_voice_save_advanced">保存时长</string>
     <string name="bridge_voice_chain_title">链式续窗</string>
     <string name="bridge_voice_chain_sub">眼镜 5 秒自动关窗后立即续开，多段缝合为一个 WAV</string>
+    <!-- AGENT-BRIDGE: voice VAD threshold (Advanced) -->
+    <string name="bridge_voice_rms_threshold">语音阈值（RMS）</string>
+    <string name="bridge_voice_rms_threshold_hint">参考值：静音 1-10、语音 30-358（照日志里的 rmsMax 自行调整）。默认 20。</string>
+    <!-- AGENT-BRIDGE (r8): storage block wording — originals kept, auto-clean + agent cleanup tool switches -->
+    <string name="bridge_release_note">眼镜上的原件默认全部保留，不做任何自动删除。</string>
+    <string name="bridge_auto_clean_title">自动清理</string>
+    <string name="bridge_auto_clean_sub">同步、校验通过后自动删除眼镜原件（官方 App 的默认行为；本应用默认关闭，需手动开启）</string>
 </resources>

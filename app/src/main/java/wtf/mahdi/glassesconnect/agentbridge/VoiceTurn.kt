@@ -74,6 +74,8 @@ class VoiceTurn(
         val voiceSilenceMs: Int = 2500,
         val voiceMaxSeconds: Int = 120,
         val voiceChain: Boolean = true,
+        /** AGENT-BRIDGE: voiced-packet RMS floor (BridgeSettings.voiceRmsThreshold); [VOICE_RMS] is the default. */
+        val voiceRmsThreshold: Double = VOICE_RMS,
     )
 
     private enum class Phase { Idle, Listening, Thinking }
@@ -108,6 +110,8 @@ class VoiceTurn(
     private var segVoiced = false
     /** Highest packet RMS seen in the current segment (calibration evidence for the close log). */
     private var segMaxRms = 0.0
+    /** AGENT-BRIDGE: voiced-packet RMS floor of the current turn (config() snapshot taken in [startTurn]). */
+    private var rmsThreshold = VOICE_RMS
     /** Bytes across all segments of the turn so far. */
     private var totalBytes = 0L
     private var startedAt = 0L
@@ -197,6 +201,8 @@ class VoiceTurn(
         heard = false
         totalBytes = 0
         segIndex = 0
+        // AGENT-BRIDGE: snapshot the user's VAD threshold for this turn (BridgeSettings.voiceRmsThreshold).
+        rmsThreshold = config().voiceRmsThreshold.let { if (it.isFinite() && it > 0.0) it else VOICE_RMS }
         phase = Phase.Listening
         if (!openSegment()) {
             returnToIdle()
@@ -255,7 +261,8 @@ class VoiceTurn(
         totalBytes += pcm.size
         val level = rms(pcm)
         if (level > segMaxRms) segMaxRms = level
-        if (level >= VOICE_RMS) {
+        // AGENT-BRIDGE: voiced check against the threshold snapshot (default VOICE_RMS).
+        if (level >= rmsThreshold) {
             segVoiced = true
             heard = true
             lastVoiceAt = System.currentTimeMillis()

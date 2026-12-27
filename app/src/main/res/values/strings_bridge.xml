@@ -20,9 +20,9 @@
     <string name="bridge_hide">Hide</string>
     <string name="bridge_reveal">Reveal</string>
     <string name="bridge_regenerate">Regenerate</string>
-    <string name="bridge_section_release">Release</string>
-    <string name="bridge_release_title">Delete verified copies from the glasses after backup</string>
-    <string name="bridge_release_sub">Only files already on this phone; skips files younger than the minimum age</string>
+    <string name="bridge_section_release">Glasses storage</string>
+    <string name="bridge_release_title">Allow the agent to delete verified files via MCP</string>
+    <string name="bridge_release_sub">When on, your agent can clean up with the release_files tool, with the 30-minute guard</string>
     <string name="bridge_min_age">Minimum age (minutes)</string>
     <string name="bridge_min_age_hint">Skip files newer than this</string>
     <string name="bridge_save_min_age">Save minimum age</string>
@@ -48,4 +48,11 @@
     <string name="bridge_voice_save_advanced">Save timing</string>
     <string name="bridge_voice_chain_title">Chain capture windows</string>
     <string name="bridge_voice_chain_sub">Keep listening when the glasses close their 5 s window; all segments become one WAV</string>
+    <!-- AGENT-BRIDGE: voice VAD threshold (Advanced) -->
+    <string name="bridge_voice_rms_threshold">Voice threshold (RMS)</string>
+    <string name="bridge_voice_rms_threshold_hint">Reference: silence 1-10, speech 30-358 (tune it from rmsMax in the log). Default 20.</string>
+    <!-- AGENT-BRIDGE (r8): storage block wording — originals kept, auto-clean + agent cleanup tool switches -->
+    <string name="bridge_release_note">Glasses originals are kept by default; nothing is deleted automatically.</string>
+    <string name="bridge_auto_clean_title">Auto-clean</string>
+    <string name="bridge_auto_clean_sub">Delete originals from the glasses after a verified sync (the official app\'s default; off by default here)</string>
 </resources>

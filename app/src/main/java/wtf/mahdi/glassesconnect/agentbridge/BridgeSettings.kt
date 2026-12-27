@@ -40,8 +40,19 @@ class BridgeSettings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_RELEASE_ENABLED, value).apply()
 
     /**
+     * AGENT-BRIDGE (r8): auto-clean (official app behaviour) — when true, the sync loop deletes each
+     * glasses original right after its download passed the MD5 check and was saved on the phone.
+     * False by default (upstream behaviour: nothing is ever deleted from the glasses).
+     */
+    var autoRelease: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_RELEASE, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_RELEASE, value).apply()
+
+    /**
      * glasses_release_files skips files whose DATE_TAKEN/DATE_ADDED is younger than this many minutes,
      * so a file that was just captured or synced is never deleted from the glasses.
+     * AGENT-BRIDGE (r8): this guard belongs to the manual cleanup tool only; auto-clean
+     * ([autoRelease]) deletes as soon as the synced copy is verified.
      */
     var releaseMinAgeMinutes: Int
         get() = prefs.getInt(KEY_RELEASE_MIN_AGE_MINUTES, 30)
@@ -85,6 +96,12 @@ class BridgeSettings(context: Context) {
         get() = prefs.getBoolean(KEY_VOICE_CHAIN, true)
         set(value) = prefs.edit().putBoolean(KEY_VOICE_CHAIN, value).apply()
 
+    // AGENT-BRIDGE: user-tunable VAD floor — PCM RMS at or above this counts as voiced audio in a
+    // voice turn (VoiceTurn). Default 20.0, calibrated on the AIVS mic path: silence 1-10, speech 30-358.
+    var voiceRmsThreshold: Double
+        get() = prefs.getString(KEY_VOICE_RMS_THRESHOLD, null)?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 20.0
+        set(value) = prefs.edit().putString(KEY_VOICE_RMS_THRESHOLD, value.toString()).apply()
+
     companion object {
         /** voiceAssistant value: Agent Bridge voice turn (wake -> webhook). */
         const val VOICE_AGENT = "agent"
@@ -103,5 +120,7 @@ class BridgeSettings(context: Context) {
         private const val KEY_VOICE_SILENCE_MS = "voice_silence_ms"
         private const val KEY_VOICE_MAX_SECONDS = "voice_max_seconds"
         private const val KEY_VOICE_CHAIN = "voice_chain"
+        private const val KEY_VOICE_RMS_THRESHOLD = "voice_rms_threshold" // AGENT-BRIDGE: VAD threshold
+        private const val KEY_AUTO_RELEASE = "auto_release" // AGENT-BRIDGE (r8): auto-clean switch
     }
 }

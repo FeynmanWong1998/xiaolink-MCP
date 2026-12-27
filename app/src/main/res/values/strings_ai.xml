@@ -26,4 +26,7 @@
     <string name="ai_not_transcribed">(not transcribed)</string>
     <string name="ai_photo_desc">Photo Gemini looked at</string>
     <string name="ai_photo_saved">Photo saved · open Gallery</string>
+    <!-- AGENT-BRIDGE: AI session day headers -->
+    <string name="ai_session_today">Today, %1$s</string>
+    <string name="ai_session_yesterday">Yesterday, %1$s</string>
 </resources>
