@@ -1,6 +1,8 @@
-# XiaoLink- MCP
+# XiaoLink-MCP
 
-Unofficial Android app for the **Xiaomi AI glasses (662D)**. Use the glasses without the official, China-only app.
+Unofficial Android app for the **Xiaomi AI glasses (662D)** — **plus an Agent Bridge**: use the glasses
+without the official, China-only app, *and* turn them into a peripheral for any MCP-capable AI agent
+(Hermes, Claude, …).
 
 |||
 |--|--|
@@ -8,6 +10,35 @@ Unofficial Android app for the **Xiaomi AI glasses (662D)**. Use the glasses wit
 
 > **Not affiliated with, endorsed by, or supported by Xiaomi.** The protocol was found by reverse engineering, for
 > interoperability. Use at your own risk: an unexpected command can change device settings or void your warranty.
+
+## What this fork adds: Agent Bridge (opt-in; defaults keep upstream behavior)
+
+**1. Built-in MCP server** — a portable, zero-dependency pure-JVM `:mcp` Gradle module. Streamable HTTP
++ bearer token, LAN only. Nine tools: `glasses_status`, `glasses_list_files`, `glasses_pull_file`,
+`glasses_speak`, `glasses_capture_photo`, `glasses_record_start/stop`, `glasses_sync`, `glasses_logs`.
+Any MCP-capable agent drives the glasses with one line:
+
+```sh
+hermes mcp add glasses --url http://<phone-ip>:8787/mcp --auth header
+```
+
+Management UI under **More → Agent Bridge**: toggle, LAN endpoint list, port/token, release settings,
+in-app language picker (System / English / Simplified Chinese).
+
+**2. Voice turns with your own agent** — long-press the temple: the app captures the glasses mic stream,
+ends the turn on silence (or a second press — walkie-talkie style), and POSTs the WAV to **your webhook**
+(HMAC-SHA256 signed). Your agent transcribes, does the work, and the answer is spoken back through the
+glasses speakers (TTS → A2DP). Chained capture windows work around the glasses' ~5 s mic timeout;
+120 s cap; three ways to end a turn.
+
+**3. Full localization** — English + Simplified Chinese (500+ string pairs), with an in-app language picker.
+
+**4. Glasses storage policy** — originals are kept by default, so you can switch back to the official
+app and sync to Xiaomi Cloud anytime. Optional **auto-clean** follows the official app's behavior: a file
+is deleted from the glasses only after its phone copy passed MD5 verification. A **Clean up now** button
+runs the same rule on demand. The MCP side has **zero deletion capability** — by design.
+
+Fork of [mahdi-malv/xiaolink](https://github.com/mahdi-malv/xiaolink); everything above is additive.
 
 ## Features
 
@@ -28,6 +59,10 @@ Unofficial Android app for the **Xiaomi AI glasses (662D)**. Use the glasses wit
 | Glasses settings (camera, AI, audio, light) | Works |
 | Gemini history, "save a photo" by voice | Works |
 | Background connection and auto-reconnect | Works |
+| Agent Bridge: embedded MCP server (9 tools, LAN + token) | Works |
+| Voice turns routed to your own agent via signed webhook | Works |
+| English / Simplified Chinese UI, in-app language picker | Works |
+| Optional auto-clean of MD5-verified glasses files (official app behavior) | Works |
 
 The full list is in the app: **More → Roadmap**.
 
