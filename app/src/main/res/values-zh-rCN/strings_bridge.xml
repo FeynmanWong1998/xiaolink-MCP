@@ -47,9 +47,9 @@
     <string name="bridge_voice_rms_threshold">语音阈值（RMS）</string>
     <string name="bridge_voice_rms_threshold_hint">参考值：静音 1-10、语音 30-358（照日志里的 rmsMax 自行调整）。默认 20。</string>
     <!-- AGENT-BRIDGE (r8): storage block wording — originals kept; auto-clean consequence -->
-    <string name="bridge_release_note">眼镜原件默认全部保留——可随时切回官方 App 同步到小米云</string>
+    <string name="bridge_release_note">眼镜原件默认全部保留——可随时切回官方 App 同步到手机相册。开启自动清理后：同步、校验通过即删除眼镜原件，已删文件无法再用官方 App 同步。</string>
     <string name="bridge_auto_clean_title">自动清理</string>
-    <string name="bridge_auto_clean_sub">同步、校验通过后自动删除眼镜原件，与官方 App 行为一致；开启后这些文件无法再用官方 App 同步</string>
+    <string name="bridge_auto_clean_sub">与官方 App 行为一致</string>
     <!-- AGENT-BRIDGE (r9): 「立即清理」— 一次同步，同时删除眼镜上已有手机验证副本的文件 -->
     <string name="bridge_clean_now">立即清理</string>
     <string name="bridge_clean_now_sub">同步并删除眼镜上已有手机验证副本的文件；未同步的原件不动。</string>
