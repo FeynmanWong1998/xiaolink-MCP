@@ -34,7 +34,7 @@ glasses speakers (TTS → A2DP). Chained capture windows work around the glasses
 **3. Full localization** — English + Simplified Chinese (500+ string pairs), with an in-app language picker.
 
 **4. Glasses storage policy** — originals are kept by default, so you can switch back to the official
-app and sync to Xiaomi Cloud anytime. Optional **auto-clean** follows the official app's behavior: a file
+app and sync to the phone gallery anytime. Optional **auto-clean** follows the official app's behavior: a file
 is deleted from the glasses only after its phone copy passed MD5 verification. A **Clean up now** button
 runs the same rule on demand. The MCP side has **zero deletion capability** — by design.
 
